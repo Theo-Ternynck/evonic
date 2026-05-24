@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import yaml
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
@@ -14,6 +15,21 @@ _DEFAULT_EXCEL_PATH = (
 )
 
 router = APIRouter(prefix="/v1")
+_CONFIG_DIR = Path(__file__).resolve().parents[2] / "config"
+
+
+@router.get("/challenges")
+async def list_challenges() -> dict:
+    path = _CONFIG_DIR / "demo_challenges.yaml"
+    with path.open(encoding="utf-8") as handle:
+        return yaml.safe_load(handle)
+
+
+@router.get("/phase1/stats", response_model=Phase1IngestionSummary)
+async def phase1_stats() -> Phase1IngestionSummary:
+    pipeline = IngestionPipeline()
+    dataset = pipeline.build_dataset_from_excel(excel_path=_DEFAULT_EXCEL_PATH)
+    return pipeline.run_phase1(dataset, get_settings(), dry_run=True)
 
 
 @router.post("/scenarios/run", response_model=AgentResult)

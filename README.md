@@ -1,61 +1,45 @@
-# AI Orchestrator Blueprint
+# Evonic AI Orchestrator
 
-Blueprint for the Specialty Nutrition partner discovery system.
+Single monorepo for the Specialty Nutrition partner-discovery MVP.
 
-The project is designed as a runnable MVP scaffold first, with a production-ready shape:
+| Path | Purpose |
+|------|---------|
+| `backend/` | FastAPI + agent orchestration + Phase 1 ingestion |
+| `web/` | Next.js UI (deployable on Vercel) |
 
-- Source ingestion from seed websites, certification exports, public web pages, and regulatory sources
-- Structured company/product/certification data
-- Knowledge graph and semantic retrieval boundaries
-- Agentic workflow for partner matching, landed-cost scenarios, regulatory briefing, and QA
-- API, CLI, Docker Compose, and test skeletons for iterative development
-
-## Recommended Agentic Level
-
-- MVP: Level 2 orchestrated workflow with role-based agents and human gates
-- Target: Level 3 autonomous system with source monitoring, memory, re-planning, audit logs, and governance
-
-## Quick Start
+## Quick start (full product locally)
 
 ```bash
-cp .env.example .env
-python -m venv .venv
-source .venv/bin/activate
+# Terminal 1 — API
+cd backend
+python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest
+cp .env.example .env
+uvicorn ai_orchestrator.main:app --reload --port 8000
+
+# Terminal 2 — Web UI
+cd web
+npm install
+npm run dev
 ```
 
-Run the API after dependencies are installed:
+Open **http://localhost:3000** — the UI proxies `/api/*` to the backend.
+
+Optional infrastructure for DB writes:
 
 ```bash
-uvicorn ai_orchestrator.main:app --reload
-```
-
-Run local infrastructure:
-
-```bash
-docker compose up -d postgres neo4j qdrant redis minio
-```
-
-## Key Documents
-
-- [Blueprint](docs/BLUEPRINT.md)
-- [Agent Design](docs/AGENTS.md)
-- [Data Model](docs/DATA_MODEL.md)
-- [Implementation Roadmap](docs/ROADMAP.md)
-- [Phase 1 Ingestion](docs/PHASE1_INGESTION.md)
-
-## Phase 1 Ingestion
-
-Validate the provided Excel workbook without writing databases:
-
-```bash
-ai-orchestrator ingest-phase1 --dry-run
-```
-
-Write directly to PostgreSQL, Neo4j, and Qdrant:
-
-```bash
-docker compose up -d postgres neo4j qdrant redis minio
+cd backend && docker compose up -d postgres neo4j qdrant redis minio
 ai-orchestrator ingest-phase1
 ```
+
+## Vercel (web only)
+
+```bash
+cd web
+npx vercel link    # once
+npx vercel deploy  # preview
+```
+
+Set `API_PROXY_TARGET` or deploy the API separately and configure rewrites.
+
+See [Figma architecture board](https://www.figma.com/board/JDvTkm9Djap3f1XA7tWkiw/AI-Orchestrator-Architecture-Workflow).
