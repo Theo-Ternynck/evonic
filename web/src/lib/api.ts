@@ -20,6 +20,26 @@ export type Challenge = {
   distribution?: Record<string, number>;
 };
 
+/** Raw form values from the intake step */
+export type SearchCriteria = {
+  title: string;
+  product_need: string;
+  specifications: string;
+  target_species: string;
+  target_markets: string;
+  constraints: string;
+};
+
+export type ScenarioPayload = {
+  scenario_id: string;
+  title: string;
+  product_need: string;
+  specifications?: string[];
+  target_species?: string;
+  target_markets?: { country_or_region: string; tons_per_year: number }[];
+  constraints?: string[];
+};
+
 export type PartnerScore = {
   company_name: string;
   score: number;
@@ -62,12 +82,7 @@ export const api = {
     fetchJson<{ challenges: Challenge[] }>("/v1/challenges").then(
       (d) => d.challenges,
     ),
-  runScenario: (body: {
-    scenario_id: string;
-    title: string;
-    product_need: string;
-    specifications?: string[];
-  }) =>
+  runScenario: (body: ScenarioPayload) =>
     fetchJson<ScenarioRun>("/v1/scenarios/run", {
       method: "POST",
       body: JSON.stringify(body),

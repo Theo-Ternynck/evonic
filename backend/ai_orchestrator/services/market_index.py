@@ -39,7 +39,14 @@ def scenario_keywords(scenario: ScenarioRequest) -> list[str]:
     from_specs: list[str] = []
     for spec in scenario.specifications:
         from_specs.extend(t for t in spec.lower().split() if len(t) > 3)
-    combined = list(dict.fromkeys(preset + from_need + from_specs))
+    from_constraints: list[str] = []
+    for constraint in scenario.constraints:
+        from_constraints.extend(t for t in constraint.lower().split() if len(t) > 3)
+    if scenario.target_species:
+        from_constraints.extend(
+            t for t in scenario.target_species.lower().split() if len(t) > 3
+        )
+    combined = list(dict.fromkeys(preset + from_need + from_specs + from_constraints))
     return combined or [scenario.product_need.lower()]
 
 

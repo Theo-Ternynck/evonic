@@ -2,6 +2,8 @@
 
 Single monorepo: **backend** (FastAPI + agents + Phase 1 data) and **web** (Next.js UI, Vercel-ready).
 
+**User guide (inputs & outputs):** [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
+
 ## Start the software (one command)
 
 ```bash
@@ -37,7 +39,7 @@ ai-orchestrator ingest-phase1 --dry-run
 ai-orchestrator run-demo-scenario
 ```
 
-In the UI: pick a demo challenge → **Run full agent workflow** → review shortlist, landed-cost scenarios, and regulatory briefing.
+In the UI: describe your goal and criteria → **Start search** → review shortlist, landed-cost scenarios, and regulatory briefing (see [user guide](docs/USER_GUIDE.md)).
 
 ## Optional: databases (full Phase 1 write)
 
