@@ -1,45 +1,66 @@
 # Evonic AI Orchestrator
 
-Single monorepo for the Specialty Nutrition partner-discovery MVP.
+Single monorepo: **backend** (FastAPI + agents + Phase 1 data) and **web** (Next.js UI, Vercel-ready).
 
-| Path | Purpose |
-|------|---------|
-| `backend/` | FastAPI + agent orchestration + Phase 1 ingestion |
-| `web/` | Next.js UI (deployable on Vercel) |
-
-## Quick start (full product locally)
+## Start the software (one command)
 
 ```bash
-# Terminal 1 — API
-cd backend
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-cp .env.example .env
-uvicorn ai_orchestrator.main:app --reload --port 8000
-
-# Terminal 2 — Web UI
-cd web
-npm install
-npm run dev
+cd /home/fatima/evonic    # or your clone path
+./scripts/start.sh
 ```
 
-Open **http://localhost:3000** — the UI proxies `/api/*` to the backend.
+Then open **http://localhost:3001**
 
-Optional infrastructure for DB writes:
+- API docs: http://127.0.0.1:8002/docs  
+- Default ports: web `3001`, API `8002` (override with `WEB_PORT` / `API_PORT`)
+
+## Test everything
+
+With the stack running in another terminal:
 
 ```bash
-cd backend && docker compose up -d postgres neo4j qdrant redis minio
+./scripts/test-all.sh
+```
+
+Or manually:
+
+```bash
+cd backend && source .venv/bin/activate
+python -m pytest -q
+ai-orchestrator ingest-phase1 --dry-run
+ai-orchestrator run-demo-scenario
+```
+
+In the UI: pick a demo challenge → **Run full agent workflow** → review shortlist, landed-cost scenarios, and regulatory briefing.
+
+## Optional: databases (full Phase 1 write)
+
+```bash
+cd backend
+docker compose up -d
 ai-orchestrator ingest-phase1
 ```
 
-## Vercel (web only)
+## Deploy web to Vercel
 
 ```bash
-cd web
-npx vercel link    # once
-npx vercel deploy  # preview
+npx vercel login          # once
+./scripts/deploy-vercel.sh
 ```
 
-Set `API_PROXY_TARGET` or deploy the API separately and configure rewrites.
+Set `API_PROXY_TARGET` in the Vercel project to your hosted API URL.
 
-See [Figma architecture board](https://www.figma.com/board/JDvTkm9Djap3f1XA7tWkiw/AI-Orchestrator-Architecture-Workflow).
+## Push to GitHub
+
+```bash
+git remote add origin https://github.com/YOU/evonic.git
+git push -u origin main
+```
+
+## Layout
+
+| Path | Role |
+|------|------|
+| `backend/` | Python API, agents, `Data_Sources.xlsx`, Docker |
+| `web/` | Next.js dashboard |
+| `scripts/start.sh` | Run API + UI together |

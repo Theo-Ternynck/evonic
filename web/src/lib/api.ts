@@ -1,7 +1,7 @@
 const API_BASE =
   typeof window !== "undefined"
     ? "/api"
-    : process.env.API_PROXY_TARGET ?? "http://127.0.0.1:8000";
+    : process.env.API_PROXY_TARGET ?? "http://127.0.0.1:8002";
 
 export type Health = { status: string; app: string; env: string };
 
@@ -20,11 +20,20 @@ export type Challenge = {
   distribution?: Record<string, number>;
 };
 
+export type PartnerScore = {
+  company_name: string;
+  score: number;
+  rationale: string[];
+  risks: string[];
+  missing_data: string[];
+};
+
 export type AgentStep = {
   agent_name: string;
   status: string;
   confidence: number;
   next_actions: string[];
+  result?: Record<string, unknown>;
 };
 
 export type ScenarioRun = {
@@ -64,3 +73,11 @@ export const api = {
       body: JSON.stringify(body),
     }),
 };
+
+export function agentResult<T extends Record<string, unknown>>(
+  steps: AgentStep[] | null,
+  name: string,
+): T | null {
+  const step = steps?.find((s) => s.agent_name === name);
+  return (step?.result as T) ?? null;
+}

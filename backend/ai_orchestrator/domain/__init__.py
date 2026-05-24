@@ -1,6 +1,8 @@
 from ai_orchestrator.domain.models import (
+    AdditiveCategory,
     AgentResult,
     BriefingPackage,
+    BusinessScenario,
     CanonicalCompany,
     CanonicalIngredient,
     CertificationRelationship,
@@ -18,8 +20,10 @@ from ai_orchestrator.domain.models import (
 )
 
 __all__ = [
+    "AdditiveCategory",
     "AgentResult",
     "BriefingPackage",
+    "BusinessScenario",
     "CanonicalCompany",
     "CanonicalIngredient",
     "CertificationRelationship",

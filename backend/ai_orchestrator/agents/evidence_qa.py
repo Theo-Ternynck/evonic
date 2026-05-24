@@ -7,14 +7,20 @@ class EvidenceQAAgent(BaseAgent):
         super().__init__("evidence_qa")
 
     async def run(self, scenario: ScenarioRequest, context: AgentContext) -> AgentResult:
-        missing = []
-        if not context.get("evidence"):
-            missing.append("No evidence records attached to the draft output.")
+        partner = context.get("partner_matching", {}).get("result", {})
+        shortlist = partner.get("shortlist", [])
+        missing: list[str] = []
+        if not shortlist:
+            missing.append("Partner shortlist is empty.")
+        elif not any(item.get("evidence") for item in shortlist):
+            missing.append("Shortlist entries lack citation evidence.")
+
         return self.result(
             status="requires_review" if missing else "passed",
-            result={"missing": missing},
-            confidence=0.5 if missing else 0.8,
+            result={"missing": missing, "reviewed_partners": len(shortlist)},
+            confidence=0.55 if missing else 0.82,
             risks=missing,
-            next_actions=["Block unsupported recommendations until citations are attached."],
+            next_actions=["Human approval before external partner outreach."]
+            if not missing
+            else ["Gather FAMIQS certificate URLs or crawl supplier sites."],
         )
-

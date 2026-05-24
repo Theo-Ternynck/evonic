@@ -16,9 +16,25 @@ async def test_orchestrator_returns_agent_results() -> None:
         product_need="Formic acid",
     )
     result = await SupervisorOrchestrator().run(scenario, AgentContext())
-    assert result.status == "planned"
+    assert result.status == "completed"
     assert result.result["scenario_id"] == "test"
     assert len(result.result["agent_results"]) == 7
+
+
+@pytest.mark.asyncio
+async def test_demo_scenario_returns_partner_shortlist() -> None:
+    scenario = ScenarioRequest(
+        scenario_id="speocare_t60_supplier",
+        title="New supplier for SpeoCare T60",
+        product_need="Tributyrin product",
+        specifications=["Minimum 60 percent tributyrin content"],
+    )
+    result = await SupervisorOrchestrator().run(scenario, AgentContext())
+    partner = next(
+        r for r in result.result["agent_results"] if r["agent_name"] == "partner_matching"
+    )
+    assert partner["status"] == "completed"
+    assert len(partner["result"]["shortlist"]) > 0
 
 
 def test_phase1_csv_ingestion_builds_canonical_dataset() -> None:

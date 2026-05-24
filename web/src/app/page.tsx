@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  agentResult,
   api,
   type AgentStep,
   type Challenge,
   type Health,
+  type PartnerScore,
   type Phase1Stats,
 } from "@/lib/api";
 
@@ -170,38 +172,156 @@ export default function HomePage() {
       </section>
 
       {agentResults && (
-        <section>
-          <h2 className="mb-4 text-lg font-semibold">
-            Step 3 — Orchestrator pipeline (7 agents)
-          </h2>
-          <ol className="space-y-3">
-            {agentResults.map((step, i) => (
-              <li
-                key={step.agent_name}
-                className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-sm font-bold">
-                    {i + 1}
-                  </span>
-                  <div className="flex-1">
-                    <p className="font-medium">{step.agent_name}</p>
-                    <p className="text-sm text-slate-400">
-                      {step.status} · confidence {(step.confidence * 100).toFixed(0)}%
+        <>
+          {(() => {
+            const shortlist =
+              (agentResult<{ shortlist: PartnerScore[] }>(
+                agentResults,
+                "partner_matching",
+              )?.shortlist ?? []) as PartnerScore[];
+            return shortlist.length > 0 ? (
+              <section className="mb-10">
+                <h2 className="mb-4 text-lg font-semibold">
+                  Step 3 — Partner shortlist (top {shortlist.length})
+                </h2>
+                <div className="overflow-x-auto rounded-xl border border-slate-800">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-slate-900 text-slate-400">
+                      <tr>
+                        <th className="px-4 py-2">#</th>
+                        <th className="px-4 py-2">Company</th>
+                        <th className="px-4 py-2">Score</th>
+                        <th className="px-4 py-2">Rationale</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {shortlist.map((row, idx) => (
+                        <tr
+                          key={row.company_name}
+                          className="border-t border-slate-800"
+                        >
+                          <td className="px-4 py-2">{idx + 1}</td>
+                          <td className="px-4 py-2 font-medium">
+                            {row.company_name}
+                          </td>
+                          <td className="px-4 py-2 text-evonik-teal">
+                            {(row.score * 100).toFixed(0)}%
+                          </td>
+                          <td className="px-4 py-2 text-slate-400">
+                            {row.rationale.join(" ")}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            ) : null;
+          })()}
+
+          {(() => {
+            const options =
+              agentResult<{ scenario_options: { name: string; setup_type: string; landed_cost_assumptions: string[] }[] }>(
+                agentResults,
+                "scenario_landed_cost",
+              )?.scenario_options ?? [];
+            return options.length > 0 ? (
+              <section className="mb-10">
+                <h2 className="mb-4 text-lg font-semibold">
+                  Step 4 — Landed-cost scenarios
+                </h2>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {options.map((opt) => (
+                    <div
+                      key={opt.setup_type}
+                      className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"
+                    >
+                      <p className="font-medium">{opt.name}</p>
+                      <p className="text-xs text-slate-500">{opt.setup_type}</p>
+                      <ul className="mt-2 list-disc pl-4 text-sm text-slate-400">
+                        {opt.landed_cost_assumptions.map((a) => (
+                          <li key={a}>{a}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ) : null;
+          })()}
+
+          {(() => {
+            const briefing = agentResult<{
+              summary: string;
+              required_documents: string[];
+              open_questions: string[];
+            }>(agentResults, "regulatory_briefing");
+            return briefing ? (
+              <section className="mb-10">
+                <h2 className="mb-4 text-lg font-semibold">
+                  Step 5 — Regulatory briefing pack
+                </h2>
+                <p className="mb-3 text-slate-300">{briefing.summary}</p>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <p className="text-xs uppercase text-slate-500">
+                      Required documents
                     </p>
+                    <ul className="mt-1 list-disc pl-4 text-sm text-slate-400">
+                      {briefing.required_documents.map((d) => (
+                        <li key={d}>{d}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <p className="text-xs uppercase text-slate-500">
+                      Open questions
+                    </p>
+                    <ul className="mt-1 list-disc pl-4 text-sm text-slate-400">
+                      {briefing.open_questions.map((q) => (
+                        <li key={q}>{q}</li>
+                      ))}
+                    </ul>
                   </div>
                 </div>
-                {step.next_actions.length > 0 && (
-                  <ul className="mt-2 ml-11 list-disc text-sm text-slate-500">
-                    {step.next_actions.map((a) => (
-                      <li key={a}>{a}</li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))}
-          </ol>
-        </section>
+              </section>
+            ) : null;
+          })()}
+
+          <section>
+            <h2 className="mb-4 text-lg font-semibold">
+              Agent pipeline detail
+            </h2>
+            <ol className="space-y-3">
+              {agentResults.map((step, i) => (
+                <li
+                  key={step.agent_name}
+                  className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-sm font-bold">
+                      {i + 1}
+                    </span>
+                    <div className="flex-1">
+                      <p className="font-medium">{step.agent_name}</p>
+                      <p className="text-sm text-slate-400">
+                        {step.status} · confidence{" "}
+                        {(step.confidence * 100).toFixed(0)}%
+                      </p>
+                    </div>
+                  </div>
+                  {step.next_actions.length > 0 && (
+                    <ul className="mt-2 ml-11 list-disc text-sm text-slate-500">
+                      {step.next_actions.map((a) => (
+                        <li key={a}>{a}</li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        </>
       )}
     </main>
   );

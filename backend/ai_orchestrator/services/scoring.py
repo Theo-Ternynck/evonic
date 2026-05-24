@@ -10,11 +10,18 @@ class PartnerScorer:
             score += 0.2
             rationale.append("Company has certification evidence.")
 
-        product_terms = scenario.product_need.lower().split()
-        product_text = " ".join(product.name for product in company.products).lower()
+        product_terms = [t for t in scenario.product_need.lower().split() if len(t) > 3]
+        for spec in scenario.specifications:
+            product_terms.extend(t for t in spec.lower().split() if len(t) > 3)
+        product_text = " ".join(
+            product.name
+            + " "
+            + " ".join(ing.name for product in company.products for ing in product.ingredients)
+            for product in company.products
+        ).lower()
         if any(term in product_text for term in product_terms):
-            score += 0.3
-            rationale.append("Company product text overlaps with scenario need.")
+            score += 0.4
+            rationale.append("Certified ingredient text overlaps with scenario need.")
 
         if company.country:
             score += 0.1

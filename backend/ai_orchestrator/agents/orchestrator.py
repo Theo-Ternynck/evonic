@@ -1,6 +1,7 @@
 from ai_orchestrator.agents.base import AgentContext, BaseAgent
 from ai_orchestrator.agents.entity_resolution import EntityResolutionAgent
 from ai_orchestrator.agents.evidence_qa import EvidenceQAAgent
+from ai_orchestrator.services.market_index import MarketIndexService, load_phase1_dataset
 from ai_orchestrator.agents.extraction import ExtractionNormalizationAgent
 from ai_orchestrator.agents.partner_matching import PartnerMatchingAgent
 from ai_orchestrator.agents.regulatory_briefing import RegulatoryBriefingAgent
@@ -31,11 +32,9 @@ class SupervisorOrchestrator(BaseAgent):
             working_context[agent.name] = result.model_dump(mode="json")
 
         return self.result(
-            status="planned",
+            status="completed",
             result={"scenario_id": scenario.scenario_id, "agent_results": results},
             confidence=min((item["confidence"] for item in results), default=0.5),
-            next_actions=[
-                "Replace planned stubs with concrete ingestion, retrieval, scoring, and briefing scripts."
-            ],
+            next_actions=["Enable Phase 2 web crawl and vector retrieval for richer evidence."],
         )
 

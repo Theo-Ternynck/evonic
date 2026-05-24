@@ -1,5 +1,6 @@
 from ai_orchestrator.agents.base import AgentContext, BaseAgent
 from ai_orchestrator.domain import AgentResult, ScenarioRequest
+from ai_orchestrator.services.market_index import load_phase1_dataset
 
 
 class SourceDiscoveryAgent(BaseAgent):
@@ -7,11 +8,17 @@ class SourceDiscoveryAgent(BaseAgent):
         super().__init__("source_discovery")
 
     async def run(self, scenario: ScenarioRequest, context: AgentContext) -> AgentResult:
-        sources = context.get("seed_sources", [])
+        dataset = context.get("phase1_dataset") or load_phase1_dataset()
+        sources = [
+            {"url": site.url, "sector": site.sector, "region": site.region}
+            for site in dataset.source_sites[:20]
+        ]
         return self.result(
-            status="planned",
-            result={"seed_source_count": len(sources), "sources": sources[:10]},
-            confidence=0.6,
-            next_actions=["Implement source loading, crawl scheduling, and source expansion."],
+            status="completed",
+            result={
+                "seed_source_count": len(dataset.source_sites),
+                "sources": sources,
+            },
+            confidence=0.75,
+            next_actions=["Schedule crawl jobs for allowlisted domains (Phase 2)."],
         )
-
