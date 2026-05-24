@@ -14,6 +14,12 @@ Then open **http://localhost:3001**
 - API docs: http://127.0.0.1:8002/docs  
 - Default ports: web `3001`, API `8002` (override with `WEB_PORT` / `API_PORT`)
 
+## Troubleshooting
+
+**Web shows 500 / blank page:** stop dev server, then `rm -rf web/.next` and run `./scripts/start.sh` again (the start script clears `.next` automatically).
+
+**API connection failed:** ensure backend is on port 8002 (`curl http://127.0.0.1:8002/health`).
+
 ## Test everything
 
 With the stack running in another terminal:

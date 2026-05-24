@@ -32,6 +32,9 @@ trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
 
 sleep 2
 
+# Avoid stale webpack cache (500: __webpack_modules__ is not a function)
+rm -rf "$ROOT/web/.next"
+
 (
   cd "$ROOT/web"
   exec npm run dev -- --port "$WEB_PORT"
