@@ -1,0 +1,13 @@
+partner_scoring:
+  product_fit: 0.30
+  certification_fit: 0.20
+  geography_fit: 0.15
+  evidence_strength: 0.15
+  relationship_signal: 0.10
+  regulatory_readiness: 0.10
+
+confidence_thresholds:
+  minimum_for_shortlist: 0.55
+  minimum_for_business_case: 0.70
+  requires_human_review_below: 0.80
+

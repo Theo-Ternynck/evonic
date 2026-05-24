@@ -1,0 +1,16 @@
+crawler:
+  obey_robots_txt: true
+  default_rate_limit_per_domain_per_second: 1
+  store_raw_snapshots: true
+  require_source_url: true
+
+qa:
+  require_citations: true
+  require_confidence_score: true
+  block_uncited_recommendations: true
+
+human_gates:
+  before_partner_outreach: true
+  before_regulatory_expert_handoff: true
+  before_external_distribution: true
+

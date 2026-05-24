@@ -1,0 +1,21 @@
+excel_path: /Users/fatima/Library/Mobile Documents/com~apple~CloudDocs/CDI/Data Sources.xlsx
+news_sites_sheet: News sites
+famiqs_sheet: FAMIQS-Export
+
+csv_fallback:
+  news_sites_csv: outputs/architecture-source-extract/News_sites.csv
+  famiqs_csv: outputs/architecture-source-extract/FAMIQS-Export.csv
+
+source_types:
+  - news
+  - company_website
+  - forum
+  - investor_page
+  - trade_register
+  - certifier
+  - regulatory_database
+
+regulatory_sources:
+  eu_feed_additives: https://ec.europa.eu/food/food-feed-portal/screen/feed-additives/search
+  fda_food_substances: https://www.hfpappexternal.fda.gov/scripts/fdcc/index.cfm?set=FoodSubstances
+  fda_scogs: https://www.hfpappexternal.fda.gov/scripts/fdcc/index.cfm?set=SCOGS

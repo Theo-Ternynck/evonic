@@ -1,0 +1,49 @@
+challenges:
+  - id: speocare_t60_supplier
+    title: New supplier for SpeoCare T60
+    product_need: Tributyrin product
+    specifications:
+      - Minimum 60 percent tributyrin content
+    distribution:
+      US: 1000
+      EU: 500
+      India: 500
+      South Africa: 100
+    output_required:
+      - 3 supplier or setup scenarios
+      - landed cost comparison
+      - regulatory and quality evidence package
+
+  - id: phytogenic_eimeria_mix
+    title: New supplier for phytogenic compounds targeting Eimeria
+    product_need: Phytogenic compound mix
+    specifications:
+      - Rich in saponins
+      - No pesticide contamination
+    distribution:
+      US: 1000
+      EU: 500
+      India: 500
+      South Africa: 100
+    output_required:
+      - 3 supplier or setup scenarios
+      - landed cost comparison
+      - regulatory and quality evidence package
+
+  - id: post_weaning_diarrhea_combination
+    title: Combination product for post-weaning diarrhea in piglets
+    product_need: Formic acid and chili powder supplier with tolling
+    specifications:
+      - 3 percent chili powder
+      - Minimum 0.5 percent capsaicin concentration
+      - Minimum 50 percent formic acid
+    distribution:
+      US: 1000
+      EU: 500
+      India: 500
+      South Africa: 100
+    output_required:
+      - 3 supplier or setup scenarios
+      - landed cost comparison
+      - regulatory and quality evidence package
+

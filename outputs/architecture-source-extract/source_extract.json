@@ -1,0 +1,652 @@
+{
+  "pptx": {
+    "path": "/Users/fatima/Library/Mobile Documents/com~apple~CloudDocs/CDI/20260506_AI Orchestrator Challenge (1).pptx",
+    "slideCount": 11,
+    "slides": [
+      {
+        "slide": 1,
+        "path": "ppt/slides/slide1.xml",
+        "shapes": [
+          {
+            "shape": "Title 1",
+            "text": "AI Orchestrated Business Development with Partners for Specialty Nutrition Feed Additives"
+          },
+          {
+            "shape": "Subtitle 2",
+            "text": "May 2026 | Evonik Specialty Nutrition"
+          },
+          {
+            "shape": "Text Placeholder 3",
+            "text": "Value for Business: Time-to-market is an important value driver in innovation. This topic is very strategic in its outlook and has the potential to save many time consuming „iteration loops“ we face today when discussions about potential new trade products and the right business set-up take place."
+          }
+        ],
+        "tables": [],
+        "notes": "",
+        "relationshipTargets": [
+          "../slideLayouts/slideLayout1.xml",
+          "../tags/tag32.xml"
+        ]
+      },
+      {
+        "slide": 2,
+        "path": "ppt/slides/slide2.xml",
+        "shapes": [
+          {
+            "shape": "Title 5",
+            "text": "Video"
+          },
+          {
+            "shape": "Footer Placeholder 6",
+            "text": "May 2026 | AI Orchestrator Animal Nutrition"
+          }
+        ],
+        "tables": [],
+        "notes": "",
+        "relationshipTargets": [
+          "../media/image3.png",
+          "../media/media1.mp4",
+          "../media/media1.mp4",
+          "../slideLayouts/slideLayout6.xml"
+        ]
+      },
+      {
+        "slide": 3,
+        "path": "ppt/slides/slide3.xml",
+        "shapes": [
+          {
+            "shape": "Title 1",
+            "text": "Job-to-be-done"
+          },
+          {
+            "shape": "Content Placeholder 2",
+            "text": "As is situation: Specialty Nutrition Feed additives markets are characterized by some global players and many smaller companies, often rather regionally active only As a global player Evonik needs to permanently innovate and launch new products in different sub-markets which can‘t come from its own R&D pipeline only. We therefore need to work with partners Identifying suitable partners is a tedious task and finding the right one for a specific constellation is more often luck than anything else. While it is easy to scout large established players, smaller players often have a limited web presence, do not participate in all global trade shows, or simply see no requirement to expand beyond their current business size and therefore stay mostly hidden. We need to monitor activity in online communities, read papers and magazines, observe authority and market communication etc. etc. etc. We do not have enough time to do this systematically We aim to identify hidden champions and help them scale their products via a partnership agreement"
+          },
+          {
+            "shape": "Footer Placeholder 3",
+            "text": "May 2026 | AI Orchestrator Animal Nutrition"
+          },
+          {
+            "shape": "Content Placeholder 2",
+            "text": "Job-to-be-done: The idea is to develop a genAI ‑driven tool capable of crawling relevant websites (list will be provided and should be extended by the tool itself), monitor discussions in online communities, observe communications from authorities, screen competitor behavior , etc. The tool should be capable in creating a visualization of the global network of players in animal nutrition, including the hidden champions It should be able to identify relation ships between these entities , and be able to answer questions and queries towards portfolio „ I as a partnership and marketing manager in Specialty Nutrition seek a tool that allows me to monitor the global feed additives and nutrition market. I want to know who is out there, what products they are producing and/or selling, when have these products been launched, who are they working with, and how does their distribution network look. I want to be able to find suitable partners based on a specific scenario I have drafted and draft a first business case for a scenario” (see slides to follow)."
+          }
+        ],
+        "tables": [],
+        "notes": "",
+        "relationshipTargets": [
+          "../slideLayouts/slideLayout5.xml"
+        ]
+      },
+      {
+        "slide": 4,
+        "path": "ppt/slides/slide4.xml",
+        "shapes": [
+          {
+            "shape": "Rectangle 40",
+            "text": "WITH WHOM WHERE & HOW?"
+          },
+          {
+            "shape": "Title 44",
+            "text": "In my role as partnership and strategic marketing manager I typically think in this sequence"
+          },
+          {
+            "shape": "Footer Placeholder 3",
+            "text": "May 2026 | AI Orchestrator Animal Nutrition"
+          },
+          {
+            "shape": "Rectangle 4",
+            "text": "WHAT FOR? Customer Challenge and target markets"
+          },
+          {
+            "shape": "Rectangle 8",
+            "text": "HOW TO? Product Idea"
+          },
+          {
+            "shape": "Rectangle 12",
+            "text": "Toll manufacturing"
+          },
+          {
+            "shape": "Rectangle 16",
+            "text": "Trading Good"
+          },
+          {
+            "shape": "Rectangle 17",
+            "text": "Own production"
+          },
+          {
+            "shape": "Rectangle 28",
+            "text": "Pre-/Pro-/Postbiotic"
+          },
+          {
+            "shape": "Rectangle 29",
+            "text": "Organic Acid"
+          },
+          {
+            "shape": "Rectangle 30",
+            "text": "Amino Acid"
+          },
+          {
+            "shape": "Rectangle 31",
+            "text": "Phytogenic"
+          },
+          {
+            "shape": "Rectangle 32",
+            "text": "Emulsifiers"
+          },
+          {
+            "shape": "Rectangle 33",
+            "text": "New to the world"
+          },
+          {
+            "shape": "Rectangle 34",
+            "text": "Combination product"
+          },
+          {
+            "shape": "Rectangle 37",
+            "text": "Combination of the above"
+          },
+          {
+            "shape": "TextBox 1",
+            "text": "Examples: „How can I reduce or phase out the use of antibiotics while maintaining health & performance for species X in growing phase Y (e.g. broilers in the starter phase)“ „I need to lower feed-costs and improve feed-conversion to stay competitive in current market conditions“ „I want to reduce diseases and mortality under heat stress for laying hens in India“"
+          },
+          {
+            "shape": "Rectangle 10",
+            "text": "Joint Development"
+          },
+          {
+            "shape": "TextBox 2",
+            "text": "User Story"
+          }
+        ],
+        "tables": [],
+        "notes": "",
+        "relationshipTargets": [
+          "../slideLayouts/slideLayout5.xml",
+          "../tags/tag33.xml",
+          "../tags/tag34.xml",
+          "../tags/tag35.xml",
+          "../tags/tag36.xml",
+          "../tags/tag37.xml",
+          "../tags/tag38.xml",
+          "../tags/tag39.xml",
+          "../tags/tag40.xml",
+          "../tags/tag41.xml",
+          "../tags/tag42.xml",
+          "../tags/tag43.xml",
+          "../tags/tag44.xml",
+          "../tags/tag45.xml",
+          "../tags/tag46.xml",
+          "../tags/tag47.xml",
+          "../tags/tag48.xml",
+          "../tags/tag49.xml"
+        ]
+      },
+      {
+        "slide": 5,
+        "path": "ppt/slides/slide5.xml",
+        "shapes": [
+          {
+            "shape": "Title 1",
+            "text": "Step 1: I need to find the right partners to work with"
+          },
+          {
+            "shape": "Footer Placeholder 3",
+            "text": "May 2026 | AI Orchestrator Animal Nutrition"
+          },
+          {
+            "shape": "Rectangle 46",
+            "text": "Company Profile […] Portfolio […] Partnership […] Distributors […] Recent News / Noteworthy News […]"
+          },
+          {
+            "shape": "Rectangle 52",
+            "text": "Golden Sun Nutrition Ltd"
+          },
+          {
+            "shape": "Rectangle 59",
+            "text": "“Find all tier 1 suppliers of enzymes for animal nutrition. Who are they working with today and where are they selling their products”"
+          },
+          {
+            "shape": "Rectangle 61",
+            "text": "Job to be done: Crawl publicly available sources and build a database of specialty feed additive players world-wide"
+          },
+          {
+            "shape": "Rectangle 62",
+            "text": "Sources: Forums / News / Company Websites / Investors / Trade registers / Certifiers"
+          },
+          {
+            "shape": "TextBox 2",
+            "text": "User Story"
+          }
+        ],
+        "tables": [],
+        "notes": "",
+        "relationshipTargets": [
+          "../media/image4.svg",
+          "../slideLayouts/slideLayout5.xml"
+        ]
+      },
+      {
+        "slide": 6,
+        "path": "ppt/slides/slide6.xml",
+        "shapes": [
+          {
+            "shape": "Title 1",
+            "text": "Step 2: For the companies identified I am building a business case. In which countries can I sell their products and what are the landed cost*"
+          },
+          {
+            "shape": "Footer Placeholder 3",
+            "text": "May 2026 | AI Orchestrator Animal Nutrition"
+          },
+          {
+            "shape": "Rectangle 55",
+            "text": "Optimization Targets Tax & tariffs Trade restrictions Production setup & cost"
+          },
+          {
+            "shape": "Rectangle 4",
+            "text": "Product Specification"
+          },
+          {
+            "shape": "Rectangle 5",
+            "text": "Supplier / Partner / Setup Selection"
+          },
+          {
+            "shape": "Rectangle 14",
+            "text": "Key Countries for Distribution"
+          },
+          {
+            "shape": "Rectangle 52",
+            "text": "Landed Cost Analysis"
+          },
+          {
+            "shape": "Rectangle 64",
+            "text": "Constant iteration"
+          },
+          {
+            "shape": "TextBox 12",
+            "text": "“Ask me what information you need and guide me in building a proper business case. Prepare different scenarios for me that I can take into further evaluation”"
+          },
+          {
+            "shape": "TextBox 2",
+            "text": "*) landed cost for comparing alternatives do not need exact production costs but relative differences based on industry indicesI I t includes estimated transport costs and tariffs ."
+          },
+          {
+            "shape": "TextBox 6",
+            "text": "Once most promising scenarios have been identified the experts from regulatory, quality and supply chain are involved for detailed evaluations (Step 3)"
+          }
+        ],
+        "tables": [],
+        "notes": "",
+        "relationshipTargets": [
+          "../slideLayouts/slideLayout5.xml"
+        ]
+      },
+      {
+        "slide": 7,
+        "path": "ppt/slides/slide7.xml",
+        "shapes": [
+          {
+            "shape": "Title 1",
+            "text": "Step 3: I need to forward the selected cases to our regulatory and quality teams. They need data!"
+          },
+          {
+            "shape": "Content Placeholder 2",
+            "text": "I need detailed information on the products, like safety data sheets, technical data sheets, product information brochures (if available) If possible, I need pictures of product labels (so allow for checks of regulatory details) I need to know about the regulatory status in the global/local registration databases Europe: https://ec.europa.eu/food/food-feed-portal/screen/feed-additives/search US: https://www.hfpappexternal.fda.gov/scripts/fdcc/index.cfm?set=FoodSubstances ; https://www.hfpappexternal.fda.gov/scripts/fdcc/index.cfm?set=SCOGS In China the agency is called MARA. Here a document with some insight: https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=Feed%20Additives%20and%20Ingredients%20Catalogs%20Updates_Beijing_China%20-%20People%27s%20Republic%20of_CH2025-0001.pdf Etc. I need the HS code for tariffs Etc. Create a holistic information package that I can use to brief the experts without having to talk to the potential partner first!"
+          },
+          {
+            "shape": "Footer Placeholder 3",
+            "text": "May 2026 | AI Orchestrator Animal Nutrition"
+          }
+        ],
+        "tables": [],
+        "notes": "",
+        "relationshipTargets": [
+          "../slideLayouts/slideLayout5.xml",
+          "https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=Feed%20Additives%20and%20Ingredients%20Catalogs%20Updates_Beijing_China%20-%20People%27s%20Republic%20of_CH2025-0001.pdf",
+          "https://ec.europa.eu/food/food-feed-portal/screen/feed-additives/search",
+          "https://www.hfpappexternal.fda.gov/scripts/fdcc/index.cfm?set=FoodSubstances",
+          "https://www.hfpappexternal.fda.gov/scripts/fdcc/index.cfm?set=SCOGS"
+        ]
+      },
+      {
+        "slide": 8,
+        "path": "ppt/slides/slide8.xml",
+        "shapes": [
+          {
+            "shape": "Title 1",
+            "text": "Expectations & Resources"
+          },
+          {
+            "shape": "Content Placeholder 2",
+            "text": "Step1 Develop a concept for gathering the publicly available information and storing it in a way that the relationships between the entities can be found, analyzed, stored and finally visualized in a graphical representation Build a chatbot on top to allow queries and questioning the relations between the entities Develop concept how this database can grow and scale over time Resources Collection of newsletters and information sources for relevant press releases Extract from Certification body database (list of certified production assets) Experts for interview Step2 Build UI on top for filtering, asking right questions to classify request and show answer- driven by genAI Implement simple business case builder based that requests relevant information Step3 Build smart search and information extractor tool to create expert briefing packages; draw on information in web and Step1"
+          },
+          {
+            "shape": "Footer Placeholder 3",
+            "text": "May 2026 | AI Orchestrator Animal Nutrition"
+          }
+        ],
+        "tables": [],
+        "notes": "",
+        "relationshipTargets": [
+          "../slideLayouts/slideLayout5.xml"
+        ]
+      },
+      {
+        "slide": 9,
+        "path": "ppt/slides/slide9.xml",
+        "shapes": [
+          {
+            "shape": "Title 1",
+            "text": "Challenges for a demo"
+          },
+          {
+            "shape": "Footer Placeholder 3",
+            "text": "May 2026 | AI Orchestrator Animal Nutrition"
+          },
+          {
+            "shape": "Rectangle 4",
+            "text": "Challenge 1: “We need a new supplier for an already existing product in our Portfolio, SpeoCare T60.” https://products.evonik.com/assets/43/39/9818_02_RZ_Flyer_SpeoCare_PIG_CHICKEN_6s_EN_260114_1_preview_Bogen_EN_Asset_3954339.pdf"
+          },
+          {
+            "shape": "Rectangle 6",
+            "text": "Specification: Minimum 60% tributyrin content"
+          },
+          {
+            "shape": "Rectangle 7",
+            "text": "Challenge 2: “We need a new supplier for a mix of phytogenic compounds targeting Eimeria”"
+          },
+          {
+            "shape": "Rectangle 8",
+            "text": "Countries and volumes for d istribution (identical for each challenge): US (1000 tons per year) EU (500 tons per year) India (500 tons per year) South Africa (100 tons per year)"
+          },
+          {
+            "shape": "Rectangle 9",
+            "text": "Specification: Rich in saponins No pesticide contamination"
+          },
+          {
+            "shape": "Rectangle 10",
+            "text": "Bonus Challenge: “We have an idea for a combination product to address post weaning diarrhea in piglets . We need a formic acid, and a chili powder supplier. Those two compounds should be tolled to a finished product. ”"
+          },
+          {
+            "shape": "Rectangle 11",
+            "text": "Specification: 3% Chili Powder (minimum 0.5% capsaicin concentration) Minimum 50% formic acid"
+          },
+          {
+            "shape": "Rectangle 13",
+            "text": "Use your demonstrator to develop 3 scenarios for each challenge"
+          }
+        ],
+        "tables": [],
+        "notes": "",
+        "relationshipTargets": [
+          "../slideLayouts/slideLayout5.xml",
+          "https://products.evonik.com/assets/43/39/9818_02_RZ_Flyer_SpeoCare_PIG_CHICKEN_6s_EN_260114_1_preview_Bogen_EN_Asset_3954339.pdf"
+        ]
+      },
+      {
+        "slide": 10,
+        "path": "ppt/slides/slide10.xml",
+        "shapes": [
+          {
+            "shape": "Title 1",
+            "text": "Comments"
+          },
+          {
+            "shape": "Content Placeholder 2",
+            "text": "The topic is rather „ big “ in scope for the short time of the challenge However , it also provides a „nice playground “ for creativity and productive use of various skillsets the participants have Step1: Designing the data base , information inflow , classification and storage ; graphical representation is a more technical task challenging those with „IT skills “. Here more the scaleable concept and creativity regarding back- and frontend is important . Step2: In this part the less technical can work on the buiness case design agent , building on information from Step1 and stucturing the in- and outputs for creating scenarios . Focus is less on absolute correct values but enabling relative comparisions based on landed cost . Step3: be creative Evonik experts will be „at hand “ to guide and avoid that the group „ gets lost on the way “. Scoping and narrowing the task down to a doable scale will be supported ."
+          },
+          {
+            "shape": "Footer Placeholder 3",
+            "text": "May 2026 | AI Orchestrator Animal Nutrition"
+          }
+        ],
+        "tables": [],
+        "notes": "",
+        "relationshipTargets": [
+          "../slideLayouts/slideLayout5.xml"
+        ]
+      },
+      {
+        "slide": 11,
+        "path": "ppt/slides/slide11.xml",
+        "shapes": [],
+        "tables": [],
+        "notes": "",
+        "relationshipTargets": [
+          "../slideLayouts/slideLayout11.xml",
+          "../tags/tag50.xml"
+        ]
+      }
+    ],
+    "media": [
+      {
+        "name": "ppt/media/image1.bin",
+        "bytes": 188,
+        "refs": 0
+      },
+      {
+        "name": "ppt/media/image2.png",
+        "bytes": 20429,
+        "refs": 0
+      },
+      {
+        "name": "ppt/media/image3.png",
+        "bytes": 756651,
+        "refs": 1
+      },
+      {
+        "name": "ppt/media/image4.svg",
+        "bytes": 5334,
+        "refs": 1
+      },
+      {
+        "name": "ppt/media/media1.mp4",
+        "bytes": 551530213,
+        "refs": 2
+      }
+    ],
+    "embeddings": [
+      {
+        "name": "ppt/embeddings/oleObject2.bin",
+        "bytes": 4608,
+        "refs": 0
+      },
+      {
+        "name": "ppt/embeddings/oleObject1.bin",
+        "bytes": 32768,
+        "refs": 0
+      },
+      {
+        "name": "ppt/embeddings/oleObject3.bin",
+        "bytes": 4096,
+        "refs": 0
+      },
+      {
+        "name": "ppt/embeddings/oleObject4.bin",
+        "bytes": 4096,
+        "refs": 0
+      }
+    ],
+    "textWordCount": 1361
+  },
+  "xlsx": {
+    "path": "/Users/fatima/Library/Mobile Documents/com~apple~CloudDocs/CDI/Data Sources.xlsx",
+    "sheets": [
+      {
+        "name": "News sites",
+        "path": "xl/worksheets/sheet1.xml",
+        "rows": 80,
+        "maxColumns": 41,
+        "nonEmptyCells": 277,
+        "csv": "outputs/architecture-source-extract/News_sites.csv",
+        "preview": [
+          [
+            "Websites to crawl",
+            "Sector",
+            "Region",
+            "Language"
+          ],
+          [
+            "https://www.thepigsite.com/",
+            "Swine",
+            "Global",
+            "English"
+          ],
+          [
+            "https://www.thepoultrysite.com/latest?section=news",
+            "Poultry",
+            "Global",
+            "English"
+          ],
+          [
+            "https://www.feedstrategy.com",
+            null,
+            "Global",
+            "English"
+          ],
+          [
+            "https://www.cna-ecuador.com/noticias/",
+            "Poultry",
+            "South America",
+            "Spanish"
+          ],
+          [
+            "https://www.revistaleiteintegral.com.br/",
+            "Ruminant",
+            "South America",
+            "Portuguese"
+          ],
+          [
+            "https://www.milkpoint.com.br/",
+            "Ruminant",
+            "South America",
+            "Portuguese"
+          ],
+          [
+            "https://modernpoultry.media/?mp=1705071356710",
+            "Poultry",
+            "Global",
+            "English"
+          ]
+        ]
+      },
+      {
+        "name": "FAMIQS-Export",
+        "path": "xl/worksheets/sheet2.xml",
+        "rows": 33619,
+        "maxColumns": 8,
+        "nonEmptyCells": 235341,
+        "csv": "outputs/architecture-source-extract/FAMIQS-Export.csv",
+        "preview": [
+          [
+            "Primary-Key",
+            "Secondary-Key",
+            "Ingredients",
+            "Site-Name",
+            "Type",
+            "Country",
+            "City",
+            "FAMIQS-Website"
+          ],
+          [
+            "FAM-1993",
+            3931804,
+            "Choline Chloride (Chemical)",
+            "ECO NUTRITION (HONGKONG) LIMITED",
+            null,
+            "CHINA",
+            "hongkong",
+            "https://famiqs.viasyst.net/certificate/3931804/0"
+          ],
+          [
+            "FAM-1993",
+            3931804,
+            "DL-Methionine (Chemical)",
+            "ECO NUTRITION (HONGKONG) LIMITED",
+            null,
+            "CHINA",
+            "hongkong",
+            "https://famiqs.viasyst.net/certificate/3931804/0"
+          ],
+          [
+            "FAM-1993",
+            3931804,
+            "Dicalcium Phosphate (Chemical)",
+            "ECO NUTRITION (HONGKONG) LIMITED",
+            null,
+            "CHINA",
+            "hongkong",
+            "https://famiqs.viasyst.net/certificate/3931804/0"
+          ],
+          [
+            "FAM-1993",
+            3931804,
+            "Isoleucine produced by Corynebacterium glutamicum CGMCC 7.405 (Bioprocess)",
+            "ECO NUTRITION (HONGKONG) LIMITED",
+            null,
+            "CHINA",
+            "hongkong",
+            "https://famiqs.viasyst.net/certificate/3931804/0"
+          ],
+          [
+            "FAM-1993",
+            3931804,
+            "Isoleucine produced by Corynebacterium glutamicum CICC 23798 (Bioprocess)",
+            "ECO NUTRITION (HONGKONG) LIMITED",
+            null,
+            "CHINA",
+            "hongkong",
+            "https://famiqs.viasyst.net/certificate/3931804/0"
+          ],
+          [
+            "FAM-1993",
+            3931804,
+            "Isoleucine produced by Corynebacterium glutamicum HD03 CCTCC M2023318 (Bioprocess)",
+            "ECO NUTRITION (HONGKONG) LIMITED",
+            null,
+            "CHINA",
+            "hongkong",
+            "https://famiqs.viasyst.net/certificate/3931804/0"
+          ],
+          [
+            "FAM-1993",
+            3931804,
+            "L-Arginine produced by Corynebacterium glutamicum CGMCC 20516 (Bioprocess)",
+            "ECO NUTRITION (HONGKONG) LIMITED",
+            null,
+            "CHINA",
+            "hongkong",
+            "https://famiqs.viasyst.net/certificate/3931804/0"
+          ]
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "name": "Table1",
+        "displayName": "Table1",
+        "ref": "A1:D79",
+        "columns": [
+          "Websites to crawl",
+          "Sector",
+          "Region ",
+          "Language"
+        ]
+      },
+      {
+        "name": "Table13",
+        "displayName": "Table13",
+        "ref": "A1:H33619",
+        "columns": [
+          "Primary-Key",
+          "Secondary-Key",
+          "Ingredients",
+          "Site-Name",
+          "Type",
+          "Country",
+          "City",
+          "FAMIQS-Website"
+        ]
+      }
+    ],
+    "sharedStringCount": 16436
+  }
+}
