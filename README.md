@@ -11,16 +11,16 @@ cd /home/fatima/evonic    # or your clone path
 ./scripts/start.sh
 ```
 
-Then open **http://localhost:3001**
+Then open **http://localhost:3000**
 
-- API docs: http://127.0.0.1:8002/docs  
-- Default ports: web `3001`, API `8002` (override with `WEB_PORT` / `API_PORT`)
+- API docs: http://127.0.0.1:8000/docs
+- Default ports: web `3000`, API `8000` (override with `WEB_PORT` / `API_PORT`)
 
 ## Troubleshooting
 
 **Web shows 500 / blank page:** stop dev server, then `rm -rf web/.next` and run `./scripts/start.sh` again (the start script clears `.next` automatically).
 
-**API connection failed:** ensure backend is on port 8002 (`curl http://127.0.0.1:8002/health`).
+**API connection failed:** ensure backend is on port 8000 (`curl http://127.0.0.1:8000/health`).
 
 ## Test everything
 

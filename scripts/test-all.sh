@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-API_PORT="${API_PORT:-8002}"
+API_PORT="${API_PORT:-8000}"
 
 echo "==> Backend unit tests"
 cd "$ROOT/backend"

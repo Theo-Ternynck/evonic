@@ -17,7 +17,7 @@ You describe goal + criteria  →  Search Phase 1 market index  →  Agent pipel
 
 ## Inputs (what you provide)
 
-Open **http://localhost:3001** after starting the app (`./scripts/start.sh`). The first screen is the intake form.
+Open **http://localhost:3000** after starting the app (`./scripts/start.sh`). The first screen is the intake form.
 
 | Field | Required | Format | Purpose |
 |-------|----------|--------|---------|
@@ -163,7 +163,7 @@ Other endpoints:
 | `GET /v1/challenges` | Demo templates for the UI |
 | `POST /v1/ingestion/phase1` | Write index to Postgres / Neo4j / Qdrant (needs Docker) |
 
-Interactive docs: http://127.0.0.1:8002/docs
+Interactive docs: http://127.0.0.1:8000/docs
 
 ---
 
