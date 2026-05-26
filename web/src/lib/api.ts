@@ -1,7 +1,7 @@
 const API_BASE =
   typeof window !== "undefined"
     ? "/api"
-    : process.env.API_PROXY_TARGET ?? "http://127.0.0.1:8002";
+    : process.env.API_PROXY_TARGET ?? "http://127.0.0.1:8000";
 
 export type Health = { status: string; app: string; env: string };
 
