@@ -2,7 +2,6 @@ from functools import lru_cache
 from pathlib import Path
 
 from ai_orchestrator.domain import (
-    AdditiveCategory,
     CanonicalCompany,
     CanonicalIngredient,
     CertificationRelationship,

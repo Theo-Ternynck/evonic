@@ -1,7 +1,7 @@
 import logging
 
 from ai_orchestrator.agents.base import AgentContext, BaseAgent
-from ai_orchestrator.classify import build_scenarios_with_llm, load_prompt
+from ai_orchestrator.classify import build_scenarios_with_llm
 from ai_orchestrator.domain import AgentResult, ScenarioRequest
 
 logger = logging.getLogger(__name__)
@@ -57,7 +57,13 @@ class ScenarioLandedCostAgent(BaseAgent):
             status="completed",
             result={
                 "scenarios_raw": scenarios_raw,
-                "scenario_options": [{"rank": 1, "raw": scenarios_raw, "setup_type": "See analysis above"}],
+                "scenario_options": [
+                    {
+                        "rank": 1,
+                        "raw": scenarios_raw,
+                        "setup_type": "See analysis above",
+                    }
+                ],
                 "production_location_used": params["production_location"],
                 "priority_used": params["priority"],
                 "assumptions_flagged": True,

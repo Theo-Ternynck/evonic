@@ -18,12 +18,12 @@ class PartnerMatchingAgent(BaseAgent):
         keywords = scenario_keywords(scenario)
         shortlist = service.rank_partners(scenario, top_n=10)
 
-        # Get FAMIQS company objects for graph/candidate building
+        # Get FAMIQS company objects for graph/candidate building.
+        # Prefer the richer classified runtime objects from extraction. Fall back
+        # to canonical conversion when this agent is invoked directly.
         dataset = context.get("phase1_dataset")
-        famiqs_companies: list[Company] = []
-        if dataset:
-            # dataset.companies are CanonicalCompany records (no score/tags fields).
-            # Convert them into runtime Company objects before ranking/graph logic.
+        famiqs_companies: list[Company] = list(context.get("classified_companies", []))
+        if not famiqs_companies and dataset:
             for cc in dataset.companies:
                 c = Company(name=cc.name, country=cc.country or "")
                 c.city = cc.city
@@ -172,7 +172,7 @@ class PartnerMatchingAgent(BaseAgent):
                         "rationale": f"Score {c.score}: {', '.join(c.tags)}",
                         "source": c.source,
                         "source_url": c.source_url,
-                        "products": [str(p) for p in c.products[:3]],
+                        "products": [p.name for p in c.products[:3]],
                         "relationships": c.relationships,
                         "production_location": c.production_location,
                     }

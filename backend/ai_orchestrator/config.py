@@ -1,7 +1,7 @@
-from functools import lru_cache
 import os
+from functools import lru_cache
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
 try:
     from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,7 +20,7 @@ except ModuleNotFoundError:
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     app_name: str = "ai-orchestrator"
     app_env: str = "local"
@@ -41,11 +41,22 @@ class Settings(BaseSettings):
     crawler_user_agent: str = "Evonik-AI-Orchestrator-MVP/0.1"
     crawler_rate_limit_per_domain: int = 1
 
-    openai_api_key: str | None = Field(default=None, repr=False)
+    openai_api_key: str | None = Field(
+        default=None,
+        repr=False,
+        validation_alias=AliasChoices("OPENAI_API_KEY", "LLM_API_KEY"),
+    )
     openai_api_key_backup: str | None = Field(default=None, repr=False)
-    openai_model: str = "gpt-4o"
-    anthropic_api_key: str | None = Field(default=None, repr=False)
-    anthropic_model: str = "claude-sonnet-4-20250514"
+    openai_api_base_url: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("OPENAI_API_BASE_URL", "LLM_API_BASE_URL"),
+    )
+    openai_model: str = Field(
+        default="gpt-4o",
+        validation_alias=AliasChoices("OPENAI_MODEL", "LLM_MODEL"),
+    )
+    enable_llm_classification: bool = False
+    enable_live_source_discovery: bool = False
 
 
 @lru_cache

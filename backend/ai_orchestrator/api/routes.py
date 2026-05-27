@@ -5,11 +5,12 @@ from collections import defaultdict
 from pathlib import Path
 
 import yaml
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from ai_orchestrator.agents.base import AgentContext
 from ai_orchestrator.agents.orchestrator import SupervisorOrchestrator
+from ai_orchestrator.agents.partner_matching import PartnerMatchingAgent
 from ai_orchestrator.classify import chat_with_agent
 from ai_orchestrator.config import get_settings
 from ai_orchestrator.domain import AgentResult, Phase1IngestionSummary, ScenarioRequest
@@ -97,13 +98,33 @@ def _step_result(agent_results: list[dict], agent_name: str) -> dict:
     return {}
 
 
+SEARCH_TRIGGERS = [
+    "challenge 1",
+    "challenge 2",
+    "bonus",
+    "tributyrin",
+    "phytogenic",
+    "supplier",
+    "find",
+    "search",
+    "looking for",
+    "need a",
+]
+
+
 @router.post("/chat")
 async def chat(request: ChatRequest) -> dict:
     session_id = request.session_id
     message = request.message
 
-    system_prompt_path = Path(__file__).resolve().parents[1] / "prompts" / "partner_discovery_agent.txt"
-    system_prompt = system_prompt_path.read_text(encoding="utf-8") if system_prompt_path.exists() else ""
+    system_prompt_path = (
+        Path(__file__).resolve().parents[1] / "prompts" / "partner_discovery_agent.txt"
+    )
+    system_prompt = (
+        system_prompt_path.read_text(encoding="utf-8")
+        if system_prompt_path.exists()
+        else ""
+    )
 
     history: list = _sessions[session_id]["messages"]
 
@@ -115,25 +136,28 @@ async def chat(request: ChatRequest) -> dict:
             system_prompt=system_prompt,
         )
     except Exception as exc:
-        status_code = getattr(exc, "status_code", None)
-        err_code = getattr(exc, "code", None)
-        is_auth_error = (
-            exc.__class__.__name__ == "AuthenticationError"
-            or status_code == 401
-            or err_code == "invalid_api_key"
-        )
-        if is_auth_error:
-            raise HTTPException(
-                status_code=502,
-                detail=(
-                    "OpenAI authentication failed. "
-                    "Check OPENAI_API_KEY / OPENAI_API_KEY_BACKUP in backend/.env."
-                ),
-            ) from exc
-        raise HTTPException(
-            status_code=500,
-            detail=f"Chat pipeline failed: {exc}",
-        ) from exc
+        err_msg = str(exc)
+        if "429" in err_msg or "quota" in err_msg.lower() or "rate" in err_msg.lower():
+            user_msg = (
+                "OpenAI quota exceeded. The API key has run out of credits. "
+                "Please update OPENAI_API_KEY in backend/.env and restart the server."
+            )
+        elif "401" in err_msg or "invalid_api_key" in err_msg.lower():
+            user_msg = (
+                "Invalid OpenAI API key. Please update OPENAI_API_KEY in "
+                "backend/.env and restart."
+            )
+        else:
+            user_msg = f"LLM error: {err_msg[:200]}"
+        return {
+            "response": user_msg,
+            "session_id": session_id,
+            "graph_data": None,
+            "candidates": [],
+            "intel": [],
+            "scenarios": None,
+            "phase": "intake",
+        }
 
     # Persist the exchange
     history.append({"role": "user", "content": message})
@@ -211,6 +235,30 @@ async def chat(request: ChatRequest) -> dict:
         except json.JSONDecodeError:
             pass
 
+    candidates = _sessions[session_id].get("candidates", [])
+    intel = _sessions[session_id].get("intel", [])
+    is_search = (
+        any(trigger in message.lower() for trigger in SEARCH_TRIGGERS)
+        and not matching_result.get("candidates")
+    )
+    if is_search:
+        scenario = ScenarioRequest(
+            scenario_id=f"chat-{session_id}",
+            title="Chat partner search",
+            product_need=message,
+        )
+        partner_context = AgentContext({"product_need": message})
+        partner_result = await PartnerMatchingAgent().run(scenario, partner_context)
+        partner_data = partner_result.result
+        candidates = partner_data.get("candidates", [])
+        intel = partner_data.get("intel", [])
+        graph_data = partner_data.get("graph_data", graph_data)
+
+        _sessions[session_id]["candidates"] = candidates
+        _sessions[session_id]["intel"] = intel
+        if graph_data:
+            _graph_store[session_id] = graph_data
+
     # Detect conversation phase
     lower = response_text.lower()
     phase = "intake"
@@ -227,8 +275,8 @@ async def chat(request: ChatRequest) -> dict:
         "response": response_text,
         "session_id": session_id,
         "graph_data": graph_data or matching_result.get("graph_data"),
-        "candidates": matching_result.get("candidates", []),
-        "intel": matching_result.get("intel", []),
+        "candidates": matching_result.get("candidates", []) or candidates,
+        "intel": matching_result.get("intel", []) or intel,
         "scenarios": None,
         "phase": phase,
         "execution_report": execution_report,

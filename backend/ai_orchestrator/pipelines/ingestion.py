@@ -3,8 +3,8 @@ from pathlib import Path
 
 from ai_orchestrator.config import Settings
 from ai_orchestrator.domain import Phase1Dataset, Phase1IngestionSummary
-from ai_orchestrator.services.spreadsheet_loader import SpreadsheetSourceLoader
 from ai_orchestrator.services.normalization import Phase1Normalizer
+from ai_orchestrator.services.spreadsheet_loader import SpreadsheetSourceLoader
 from ai_orchestrator.storage.graph import GraphRepository
 from ai_orchestrator.storage.postgres import PostgresRepository
 from ai_orchestrator.storage.vector import VectorRepository

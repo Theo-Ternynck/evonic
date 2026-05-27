@@ -116,7 +116,8 @@ class PostgresRepository:
                 cur.executemany(
                     """
                     INSERT INTO companies (
-                        company_id, name, country, city, site_type, certificate_keys, certificate_urls
+                        company_id, name, country, city, site_type,
+                        certificate_keys, certificate_urls
                     )
                     VALUES (%s, %s, %s, %s, %s, %s, %s)
                     ON CONFLICT (company_id) DO UPDATE SET

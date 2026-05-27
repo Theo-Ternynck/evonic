@@ -52,7 +52,8 @@ class PartnerScorer:
                 density = len(matched_terms) / len(product_terms)
                 score += 0.20 + 0.25 * density
                 rationale.append(
-                    f"Ingredient portfolio matches {len(matched_terms)}/{len(product_terms)} product keywords."
+                    "Ingredient portfolio matches "
+                    f"{len(matched_terms)}/{len(product_terms)} product keywords."
                 )
         elif any(t in product_text for t in ["feed", "additive", "nutrition"]):
             score += 0.10

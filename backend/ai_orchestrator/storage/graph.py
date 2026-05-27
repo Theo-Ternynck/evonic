@@ -82,7 +82,10 @@ class GraphRepository:
     def _setup_constraints(self, session: object) -> None:
         constraints = [
             "CREATE CONSTRAINT source_url IF NOT EXISTS FOR (s:SourceSite) REQUIRE s.url IS UNIQUE",
-            "CREATE CONSTRAINT company_id IF NOT EXISTS FOR (c:Company) REQUIRE c.company_id IS UNIQUE",
+            (
+                "CREATE CONSTRAINT company_id IF NOT EXISTS "
+                "FOR (c:Company) REQUIRE c.company_id IS UNIQUE"
+            ),
             (
                 "CREATE CONSTRAINT ingredient_id IF NOT EXISTS "
                 "FOR (i:Ingredient) REQUIRE i.ingredient_id IS UNIQUE"

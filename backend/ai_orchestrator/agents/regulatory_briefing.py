@@ -28,12 +28,14 @@ class RegulatoryBriefingAgent(BaseAgent):
             "Verify contaminant limits vs internal quality standards.",
         ]
         if not shortlist:
-            open_questions.append("Identify at least one certified manufacturing site before briefing.")
+            open_questions.append(
+                "Identify at least one certified manufacturing site before briefing."
+            )
 
         briefing = BriefingPackage(
             scenario_id=scenario.scenario_id,
             summary=(
-                f"Expert briefing package for «{scenario.title}» — "
+                f"Expert briefing package for {scenario.title}: "
                 f"{len(shortlist)} ranked partner(s) from FAMIQS Phase 1 index."
             ),
             required_documents=required_documents,

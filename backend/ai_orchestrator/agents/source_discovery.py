@@ -1,6 +1,7 @@
 import logging
 
 from ai_orchestrator.agents.base import AgentContext, BaseAgent
+from ai_orchestrator.config import get_settings
 from ai_orchestrator.domain import AgentResult, ScenarioRequest
 from ai_orchestrator.forum_crawler import FORUM_SOURCES, crawl_forums
 from ai_orchestrator.services.market_index import load_phase1_dataset
@@ -22,7 +23,8 @@ class SourceDiscoveryAgent(BaseAgent):
         spec = scenario.specifications[0] if scenario.specifications else ""
         forum_companies: list = []
 
-        if scenario.product_need:
+        live_discovery_enabled = get_settings().enable_live_source_discovery
+        if live_discovery_enabled and scenario.product_need:
             try:
                 forum_companies = await crawl_forums(scenario.product_need, spec)
             except Exception as e:
@@ -33,8 +35,12 @@ class SourceDiscoveryAgent(BaseAgent):
             result={
                 "seed_source_count": len(dataset.source_sites),
                 "sources": db_sources,
-                "sources_crawled": len(FORUM_SOURCES),
-                "sources_searched": [s["name"] for s in FORUM_SOURCES],
+                "sources_crawled": len(FORUM_SOURCES) if live_discovery_enabled else 0,
+                "sources_searched": (
+                    [s["name"] for s in FORUM_SOURCES]
+                    if live_discovery_enabled
+                    else []
+                ),
                 "forum_companies_found": len(forum_companies),
                 "forum_companies": forum_companies,
             },

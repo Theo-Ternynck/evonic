@@ -12,7 +12,6 @@ from ai_orchestrator.domain.models import (
     SourceSite,
 )
 
-
 _SPACE_RE = re.compile(r"\s+")
 _PARENS_RE = re.compile(r"\(([^)]*)\)")
 
@@ -44,7 +43,12 @@ def classify_ingredient(name: str) -> AdditiveCategory:
     value = name.casefold()
     if "methionine" in value or "lysine" in value or "threonine" in value or "arginine" in value:
         return AdditiveCategory.AMINO_ACID
-    if "formic acid" in value or "propionic acid" in value or "butyric" in value or "tributyrin" in value:
+    if (
+        "formic acid" in value
+        or "propionic acid" in value
+        or "butyric" in value
+        or "tributyrin" in value
+    ):
         return AdditiveCategory.ORGANIC_ACID
     if "saponin" in value or "chili" in value or "capsaicin" in value or "phytogenic" in value:
         return AdditiveCategory.PHYTOGENIC
@@ -80,7 +84,11 @@ class Phase1Normalizer:
         for row in famiqs_rows:
             company_name = normalize_company_name(row.site_name)
             company_id = canonical_key(company_name, row.country, row.city)
-            certificate_key = clean_text(row.secondary_key) or clean_text(row.primary_key) or "unknown"
+            certificate_key = (
+                clean_text(row.secondary_key)
+                or clean_text(row.primary_key)
+                or "unknown"
+            )
 
             if company_id not in company_lookup:
                 company_lookup[company_id] = CanonicalCompany(

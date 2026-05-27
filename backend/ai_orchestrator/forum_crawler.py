@@ -10,7 +10,6 @@ signals that no official database has."
 
 import logging
 import urllib.parse
-from typing import List
 
 import httpx
 from bs4 import BeautifulSoup
@@ -52,7 +51,7 @@ async def fetch_page_text(url: str) -> str:
 async def search_source(
     domain: str,
     product: str,
-    keywords: List[str],
+    keywords: list[str],
 ) -> list:
     """Return up to 3 relevant URLs from a given domain via DuckDuckGo HTML search."""
     query = f"site:{domain} {product} {keywords[0]} supplier"

@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any, List, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field, HttpUrl
 
@@ -56,20 +56,20 @@ class Company(BaseModel):
 
     # Competitor / exclusivity flags
     is_direct_competitor: bool = False
-    is_direct_competitor_reason: Optional[str] = None
+    is_direct_competitor_reason: str | None = None
 
     # Partnership availability
     partner_count_estimate: int = 0
     # 0 = OPEN (most attractive), higher = more entangled
 
     has_exclusive_partner: bool = False
-    exclusive_partner_name: Optional[str] = None
-    exclusive_partner_market: Optional[str] = None  # e.g. "EU", "US"
+    exclusive_partner_name: str | None = None
+    exclusive_partner_market: str | None = None  # e.g. "EU", "US"
 
     partnership_available: bool = True
 
     # Tagging system (replaces hard filtering)
-    tags: List[str] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
     # Valid tags: PRODUCER, HIDDEN CHAMPION, DISTRIBUTOR, TRADER,
     #             COMPETITOR, EXCLUSIVE LOCKED, AVAILABLE
 
@@ -78,22 +78,22 @@ class Company(BaseModel):
     # Populated by classify.py — see scoring formula in STEP 3
 
     # Relationship graph edges
-    relationships: List[dict] = Field(default_factory=list)
+    relationships: list[dict] = Field(default_factory=list)
     # Each dict: {related_company, relationship_type, market,
     #             evidence_text, evidence_quality, source_url}
 
     # Source tracking
     source: str = "famiqs"
     # Valid values: "famiqs", "feednavigator", "forum", "website", "llm"
-    source_url: Optional[str] = None
-    source_date: Optional[str] = None
+    source_url: str | None = None
+    source_date: str | None = None
 
     # Production geography (required for landed cost scenarios)
-    production_location: Optional[str] = None  # country
+    production_location: str | None = None  # country
 
     # Review flag
     needs_human_review: bool = False
-    needs_human_review_reason: Optional[str] = None
+    needs_human_review_reason: str | None = None
 
     @property
     def is_open_for_partnership(self) -> bool:

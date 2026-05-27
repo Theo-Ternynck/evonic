@@ -30,7 +30,7 @@ Scoring:
   has_exclusive_partner -20 | distributor/trader -30 | competitor -50
 
 Return exactly:
-{
+{{
   "company_name": "string",
   "country": "string",
   "entity_type": "producer|trader|distributor|toll_manufacturer|unknown",
@@ -43,11 +43,11 @@ Return exactly:
   "exclusive_partner_market": null,
   "partnership_available": true,
   "relationships": [
-    {"related_company":"string","relationship_type":"string",
-     "market":null,"evidence":"exact quote","quality":"confirmed|reported|mentioned|inferred"}
+    {{"related_company":"string","relationship_type":"string",
+     "market":null,"evidence":"exact quote","quality":"confirmed|reported|mentioned|inferred"}}
   ],
   "tags": ["PRODUCER","AVAILABLE"],
   "score": 90,
   "needs_human_review": false,
   "needs_human_review_reason": null
-}
+}}

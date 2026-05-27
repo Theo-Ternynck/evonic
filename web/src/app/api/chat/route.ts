@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 
-const BACKEND =
-  process.env.NEXT_PUBLIC_API_URL ??
-  process.env.API_PROXY_TARGET ??
+const API_BASE =
+  process.env.API_PROXY_TARGET ||
+  process.env.NEXT_PUBLIC_API_URL ||
   'http://127.0.0.1:8000'
 
 function mockResponse(message: string) {
@@ -40,9 +40,12 @@ function backendErrorResponse(detail: string) {
 export async function POST(request: Request) {
   const body = await request.json() as { message?: string; session_id?: string }
   try {
-    const res = await fetch(`${BACKEND}/v1/chat`, {
+    const res = await fetch(`${API_BASE}/v1/chat`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        "Content-Type": "application/json",
+        "bypass-tunnel-reminder": "true",
+      },
       body: JSON.stringify(body),
     })
 

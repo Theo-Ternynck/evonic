@@ -87,7 +87,11 @@ class VectorRepository:
         for ingredient in dataset.ingredients:
             text = " ".join(
                 part
-                for part in [ingredient.name, ingredient.category.value, ingredient.production_method]
+                for part in [
+                    ingredient.name,
+                    ingredient.category.value,
+                    ingredient.production_method,
+                ]
                 if part
             )
             payload = ingredient.model_dump()

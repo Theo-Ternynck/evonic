@@ -9,7 +9,6 @@ import json
 import logging
 import re
 from pathlib import Path
-from typing import List
 
 from ai_orchestrator.config import get_settings
 
@@ -60,7 +59,8 @@ def _get_client():
             "OPENAI_API_KEY not set. "
             "Add it to backend/.env or export OPENAI_API_KEY=sk-..."
         )
-    return OpenAI(api_key=api_key)
+    base_url = get_settings().openai_api_base_url
+    return OpenAI(api_key=api_key, base_url=base_url) if base_url else OpenAI(api_key=api_key)
 
 
 def _candidate_api_keys() -> list[str]:
@@ -271,7 +271,7 @@ def classify_company(company, llm_client=None) -> object:
     return company
 
 
-def build_graph_data(companies: List) -> dict:
+def build_graph_data(companies: list) -> dict:
     """Convert company list to graph JSON for the frontend renderer.
     Node size inversely proportional to partner_count — fewer = larger.
     This is the core visual logic Patrick asked for."""
