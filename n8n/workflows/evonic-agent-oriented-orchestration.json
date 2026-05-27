@@ -4,9 +4,9 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Input\nManual demo trigger for now.\n\nLater this can become a webhook from the Evonic web app form.",
-        "height": 260,
-        "width": 420,
+        "content": "## Input\nCurrent status: manual n8n trigger for demo runs.\n\nCurrent input: fixed SpeoCare T60 scenario in Prepare Demo Request.\n\nCurrent output: scenario JSON with product_need, specs, target_species, target_markets, constraints.\n\nTarget: trigger from the Evonic web app form or saved challenge.\n\nTarget input: user goal, product criteria, required markets, constraints, optional production assumptions.\n\nTarget output: validated scenario object plus session/run id.",
+        "height": 320,
+        "width": 300,
         "color": 5
       },
       "id": "note-input",
@@ -15,13 +15,13 @@
       "typeVersion": 1,
       "position": [
         -1180,
-        -220
+        -360
       ]
     },
     {
       "parameters": {
-        "content": "## Runtime + Source Registry\nTechnical checks grouped together.\n\nThese are not business agents, but they prove that the backend and Data_Sources.xlsx index are reachable.",
-        "height": 260,
+        "content": "## Runtime + Source Registry\nCurrent status: technical preflight, not a business agent.\n\nCurrent input: apiBaseUrl from Prepare Demo Request.\n\nCurrent output: Backend Health and Phase 1 Stats from Data_Sources.xlsx.\n\nCurrent checks: backend is reachable; Phase 1 index exposes source_sites, companies, ingredients, relationships.\n\nTarget: operational guardrail before any agent run.\n\nTarget output: run can continue, or stop early with a clear setup/data error.",
+        "height": 360,
         "width": 520,
         "color": 4
       },
@@ -31,13 +31,13 @@
       "typeVersion": 1,
       "position": [
         -720,
-        -220
+        -400
       ]
     },
     {
       "parameters": {
-        "content": "## Source Selection Agent\nCurrent: placeholder logic in n8n selects source groups from the request + Phase 1 stats.\n\nUses today:\n- Data_Sources.xlsx / FAMIQS-Export\n- Data_Sources.xlsx / News sites registry\n- priority feed media sources when relevant\n\nFuture backend: /v1/agents/source-selection",
-        "height": 220,
+        "content": "## Source Selection Agent\nCurrent status: n8n placeholder Code node, not a backend agent yet.\n\nCurrent input: scenario from Prepare Demo Request + Phase 1 Stats.\n\nCurrent output: sourceSelectionAgent with selected_sources, phase1_stats_seen, decision.\n\nCurrent behavior: selects FAMIQS structured data, News sites registry, and priority feed media when the product mentions tributyrin/butyr.\n\nTarget behavior: choose the best public/allowed sources before scraping.\n\nTarget input: scenario, Data_Sources.xlsx registry, source metadata, crawl policy, freshness/coverage needs.\n\nTarget output: prioritized source plan with URLs/domains, queries, rationale, expected evidence types, and handoff instructions for the Scraping Agent.",
+        "height": 520,
         "width": 300,
         "color": 6
       },
@@ -47,13 +47,13 @@
       "typeVersion": 1,
       "position": [
         -180,
-        -240
+        -560
       ]
     },
     {
       "parameters": {
-        "content": "## Temporary Backend Bridge\nCurrent backend exposes one endpoint that runs the whole internal pipeline.\n\nLater this node is replaced by separate HTTP calls per agent.",
-        "height": 300,
+        "content": "## Temporary Backend Bridge\nCurrent status: one HTTP node calls the combined backend pipeline.\n\nCurrent input: scenario JSON.\n\nCurrent output: raw AgentResult from POST /v1/scenarios/run.\n\nCurrent backend result contains: source_discovery, extraction_normalization, entity_resolution, partner_matching, scenario_landed_cost, regulatory_briefing, evidence_qa.\n\nTarget: replace this bridge with explicit per-agent HTTP/API calls once backend endpoints exist.\n\nTarget output: each n8n agent node receives only the prior agent contract, not the full combined backend payload.",
+        "height": 420,
         "width": 300,
         "color": 3
       },
@@ -63,13 +63,13 @@
       "typeVersion": 1,
       "position": [
         140,
-        -240
+        -500
       ]
     },
     {
       "parameters": {
-        "content": "## Scraping Agent\nCurrent: exposes whatever the backend source_discovery step returns.\n\nToday this means partial live scraping through forum_crawler.py over hardcoded feed media sources, not full Excel-driven crawling yet.\n\nOutput target: scraped_supplier_evidence_current_run.\n\nFuture backend: /v1/agents/scrape",
-        "height": 300,
+        "content": "## Scraping Agent\nCurrent status: n8n wrapper around backend source_discovery.\n\nCurrent input: raw scenarioRun + sourceSelectionAgent.\n\nCurrent backend input: scenario.product_need and first specification.\n\nCurrent output: scrapingAgent with sources_crawled, sources_searched, forum_companies_found, scraped_records, source_registry_sample, output_database.\n\nCurrent behavior: exposes Data_Sources.xlsx source sample; optional live crawl uses forum_crawler.py and hardcoded feed media sources when enabled.\n\nTarget behavior: scrape selected public/allowed sources from Source Selection.\n\nTarget input: prioritized source plan, product keywords/specs, target markets, crawl policy.\n\nTarget output: raw evidence database with URL, source, fetch status, captured text/html/PDF metadata, timestamp, errors, and evidence ids.",
+        "height": 520,
         "width": 300,
         "color": 6
       },
@@ -79,13 +79,13 @@
       "typeVersion": 1,
       "position": [
         460,
-        -240
+        -560
       ]
     },
     {
       "parameters": {
-        "content": "## Extraction Agent\nCurrent: exposes extraction_normalization output and Phase 1 structured counts.\n\nToday the durable structured data mostly comes from FAMIQS Excel parsing. Live scraped text extraction is partial.\n\nOutput target: companies, products/ingredients, certifications, evidence snippets.\n\nFuture backend: /v1/agents/extract",
-        "height": 300,
+        "content": "## Extraction Agent\nCurrent status: n8n wrapper around backend extraction_normalization.\n\nCurrent input: scenarioRun, scrapingAgent output, Phase 1 Stats.\n\nCurrent backend input: Phase 1 dataset from Data_Sources.xlsx and optional LLM classification setting.\n\nCurrent output: extractionAgent with entities_extracted, documents_processed, source, structured_database_summary.\n\nCurrent behavior: structured data mostly comes from FAMIQS Excel parsing; scraped text extraction is still partial.\n\nTarget behavior: transform raw scraped and spreadsheet evidence into structured records.\n\nTarget input: raw evidence ids/text, source metadata, product criteria, known ontology.\n\nTarget output: companies, products, ingredients, certifications, claims, evidence snippets, source citations, extraction confidence.",
+        "height": 520,
         "width": 300,
         "color": 6
       },
@@ -95,13 +95,13 @@
       "typeVersion": 1,
       "position": [
         780,
-        -240
+        -560
       ]
     },
     {
       "parameters": {
-        "content": "## Resolution Agent\nCurrent: exposes entity_resolution summary from the combined backend pipeline.\n\nToday this mostly represents normalized company/ingredient/certification relationships from Phase 1.\n\nFuture target: dedupe scraped + certified entities into one market graph.\n\nFuture backend: /v1/agents/resolve",
-        "height": 300,
+        "content": "## Resolution Agent\nCurrent status: n8n wrapper around backend entity_resolution.\n\nCurrent input: scenarioRun + extractionAgent summary.\n\nCurrent backend input: Phase 1 dataset loaded into orchestrator context.\n\nCurrent output: resolutionAgent with resolved_entities, relationships, confidence, database_effect.\n\nCurrent behavior: summarizes normalized company, ingredient, and certification relationships from Phase 1.\n\nTarget behavior: deduplicate and connect entities across FAMIQS, scraped sources, and future documents.\n\nTarget input: extracted companies/products/ingredients/certs/evidence plus existing graph records.\n\nTarget output: canonical entity ids, aliases, duplicate links, company-product-certification edges, relationship confidence, provenance.",
+        "height": 520,
         "width": 300,
         "color": 6
       },
@@ -111,13 +111,13 @@
       "typeVersion": 1,
       "position": [
         1100,
-        -240
+        -560
       ]
     },
     {
       "parameters": {
-        "content": "## Matching Agent\nCurrent: exposes partner_matching output.\n\nToday this can include FAMIQS shortlist, candidates/intel, graph data, and any forum companies the current backend found.\n\nFuture target: query the resolved market graph and rank partners with evidence.\n\nFuture backend: /v1/agents/match",
-        "height": 300,
+        "content": "## Matching Agent\nCurrent status: n8n wrapper around backend partner_matching.\n\nCurrent input: scenarioRun + resolutionAgent output.\n\nCurrent backend input: scenario criteria, MarketIndexService, classified companies, forum companies from source_discovery.\n\nCurrent output: matchingAgent with search_keywords, search_sources_used, shortlist, candidates, intel, graph_data, product_partner_database_view.\n\nCurrent behavior: ranks Phase 1 FAMIQS companies and merges any forum companies found.\n\nTarget behavior: rank partners against product, geography, certification, availability, risk, and evidence quality.\n\nTarget input: resolved market graph, scenario constraints, target markets/volumes, evidence records.\n\nTarget output: ranked shortlist, candidate/intel split, score rationale, missing data, citations, graph view.",
+        "height": 520,
         "width": 300,
         "color": 6
       },
@@ -127,13 +127,13 @@
       "typeVersion": 1,
       "position": [
         1420,
-        -240
+        -560
       ]
     },
     {
       "parameters": {
-        "content": "## Scenario / Landed Cost Agent\nCurrent: exposes backend scenario_landed_cost output.\n\nToday it returns scenario options and asks for production_location when landed-cost assumptions would otherwise be weak.\n\nFuture target: compare trade-good, toll-manufacturing, joint-development, and own-production options with auditable assumptions.\n\nFuture backend: /v1/agents/scenario-landed-cost",
-        "height": 300,
+        "content": "## Scenario / Landed Cost Agent\nCurrent status: n8n wrapper around backend scenario_landed_cost.\n\nCurrent input: scenarioRun + matchingAgent output.\n\nCurrent backend input: top partner from partner_matching, target_markets, optional production_location, priority, HS code.\n\nCurrent output: scenarioLandedCostAgent with status, missing_field, question, scenario_options, scenario_view.\n\nCurrent behavior: returns needs_input when production_location is missing; otherwise builds landed-cost scenario text.\n\nTarget behavior: compare trade good, toll manufacturing, joint development, and own production options.\n\nTarget input: selected partner(s), production location, target market volumes, HS code, tariff/freight assumptions, Evonik asset assumptions.\n\nTarget output: ranked scenario options with cost index/model, assumptions, risks, missing inputs, recommended next data to collect.",
+        "height": 520,
         "width": 300,
         "color": 6
       },
@@ -143,13 +143,13 @@
       "typeVersion": 1,
       "position": [
         1740,
-        -240
+        -560
       ]
     },
     {
       "parameters": {
-        "content": "## Regulatory Briefing Agent\nCurrent: exposes backend regulatory_briefing output.\n\nToday it lists required SDS/TDS/label/registration evidence, core EU/US/CN checks, and open expert questions.\n\nFuture target: collect documents and cite registration status per market.\n\nFuture backend: /v1/agents/regulatory-briefing",
-        "height": 300,
+        "content": "## Regulatory Briefing Agent\nCurrent status: n8n wrapper around backend regulatory_briefing.\n\nCurrent input: scenarioRun + matching/scenario context.\n\nCurrent backend input: scenario and partner shortlist from partner_matching.\n\nCurrent output: regulatoryBriefingAgent with summary, required_documents, regulatory_checks, open_questions, briefing_package.\n\nCurrent behavior: lists SDS, TDS, label, registration, HS-code needs and EU/US/CN checks; does not collect documents yet.\n\nTarget behavior: build a cited regulatory evidence package from public/internal documents.\n\nTarget input: product/ingredient, target markets, supplier docs, public registers, SDS/TDS/labels, evidence ids.\n\nTarget output: market-specific briefing, collected/missing docs, registration status, HS-code evidence, open expert questions. No supplier outreach action in this workflow.",
+        "height": 520,
         "width": 300,
         "color": 6
       },
@@ -159,13 +159,13 @@
       "typeVersion": 1,
       "position": [
         2060,
-        -240
+        -560
       ]
     },
     {
       "parameters": {
-        "content": "## QA Agent\nCurrent: exposes backend evidence_qa and adds a small n8n review gate.\n\nNow checks partner evidence, scenario readiness, regulatory package status, and whether live scraped/forum records were found.\n\nFuture target: block unsupported recommendations and require source citations.\n\nFuture backend: /v1/agents/evidence-qa",
-        "height": 300,
+        "content": "## QA Agent\nCurrent status: backend evidence_qa plus n8n review gate.\n\nCurrent input: matchingAgent, scrapingAgent, scenarioLandedCostAgent, regulatoryBriefingAgent, backend evidence_qa.\n\nCurrent backend output: evidence_qa status, reviewed_partners, missing evidence, risks, next_actions.\n\nCurrent n8n output: qaAgent with needs_review, reasons, backend_result, backend_next_actions.\n\nCurrent checks: low confidence, empty partner list, no live scraped/forum records, missing production_location, regulatory open questions.\n\nTarget behavior: prevent unsupported recommendations from reaching the user as facts.\n\nTarget input: all agent outputs, citations, confidence scores, run policy.\n\nTarget output: pass/review/block decision, evidence gaps, unsupported claims, human review tasks, remediation triggers.",
+        "height": 520,
         "width": 300,
         "color": 6
       },
@@ -175,13 +175,13 @@
       "typeVersion": 1,
       "position": [
         2380,
-        -240
+        -560
       ]
     },
     {
       "parameters": {
-        "content": "## Product Output\nCurrent: returns a product-shaped JSON object from the updated backend pipeline.\n\nIncludes scraping_result_database, structured_product_database_summary, partner_database_view, landed_cost_scenario_view, regulatory_briefing, graph data, and QA gate.\n\nThis is the artifact the future chat/query layer should query.",
-        "height": 260,
+        "content": "## Product Output\nCurrent status: n8n Code node shapes backend + wrapper outputs into product JSON.\n\nCurrent input: every n8n agent object, backend health, Phase 1 Stats, raw scenarioRun.\n\nCurrent output: product_output with source_selection, scraping_result_database, structured_product_database_summary, resolution_summary, partner_database_view, landed_cost_scenario_view, regulatory_briefing, qa_gate.\n\nAlso outputs: agent_outputs, raw_current_backend_agent_results, current_limitations.\n\nTarget behavior: persist a queryable market-intelligence snapshot after each run.\n\nTarget input: normalized outputs from all backend agents.\n\nTarget output: database writes, UI tables, graph payload, evidence index, run summary, chatbot-ready context.",
+        "height": 480,
         "width": 360,
         "color": 5
       },
@@ -191,7 +191,7 @@
       "typeVersion": 1,
       "position": [
         2700,
-        -220
+        -520
       ]
     },
     {
@@ -398,9 +398,9 @@
     },
     {
       "parameters": {
-        "content": "## Conversational Query Layer\nAfter the first search builds a market-intelligence result, the user should ask follow-up questions.\n\nExample: \"Show me suppliers/customers from China\".\n\nCurrent: n8n placeholder over the current run output.\nFuture: webapp chat -> backend query agent -> database/graph lookup -> grounded answer.",
-        "height": 300,
-        "width": 700,
+        "content": "## Conversational Query Layer\nCurrent status: demo placeholder after the first workflow result.\n\nCurrent input: hardcoded example follow-up question plus latest product_output.\n\nCurrent output: query understanding, filtered lookup, and composed answer over the current run only.\n\nCurrent example: \"Show me suppliers or customers from China\".\n\nTarget behavior: webapp chat lets the user ask follow-up questions over the stored market-intelligence database.\n\nTarget input: user question, session/run id, stored graph/database/evidence index, permissions.\n\nTarget output: grounded answer, filtered table, graph update, citations, confidence, and optional trigger for more scraping/enrichment when data is missing.",
+        "height": 420,
+        "width": 820,
         "color": 7
       },
       "id": "note-conversation-layer",
@@ -409,13 +409,13 @@
       "typeVersion": 1,
       "position": [
         3100,
-        -340
+        -500
       ]
     },
     {
       "parameters": {
-        "content": "## Query Understanding Agent\nCurrent: placeholder n8n Code node interprets one example follow-up question.\n\nFuture: LLM/tool-calling agent maps natural language to a safe structured query plan.\n\nFuture backend: /v1/query/understand",
-        "height": 300,
+        "content": "## Query Understanding Agent\nCurrent status: n8n placeholder Code node.\n\nCurrent input: follow_up_request.user_question from Example Follow-up Question.\n\nCurrent output: queryUnderstandingAgent with intent, filters, requested_outputs, data_scope.\n\nCurrent behavior: keyword rules detect China, supplier, customer.\n\nTarget behavior: interpret natural language into a safe structured query plan.\n\nTarget input: user chat message, session context, allowed schema, current result metadata.\n\nTarget output: intent, filters, sort/rank instructions, graph traversal or table query plan, citation requirements, clarification question if ambiguous.\n\nTarget endpoint: /v1/query/understand",
+        "height": 430,
         "width": 300,
         "color": 6
       },
@@ -430,8 +430,8 @@
     },
     {
       "parameters": {
-        "content": "## Database / Graph Lookup\nCurrent: placeholder n8n Code node filters records already present in this workflow execution.\n\nFuture: query Postgres, Neo4j, Qdrant, or a backend API over the stored market graph.\n\nFuture backend: /v1/query/execute",
-        "height": 300,
+        "content": "## Database / Graph Lookup Agent\nCurrent status: n8n placeholder Code node.\n\nCurrent input: queryUnderstandingAgent filters + product_output.partner_database_view.\n\nCurrent output: databaseLookupAgent with filters_applied, records_found, records.\n\nCurrent behavior: filters shortlist/candidates/intel already present in this workflow execution; no durable DB query yet.\n\nTarget behavior: query the persisted market graph, relational tables, and evidence/vector index.\n\nTarget input: validated query plan, run/session id, user permissions, graph/database handles.\n\nTarget output: matching records, citations/evidence ids, graph subnetwork, confidence, empty-state reason, optional enrichment trigger.\n\nTarget endpoint: /v1/query/execute",
+        "height": 430,
         "width": 300,
         "color": 6
       },
@@ -446,8 +446,8 @@
     },
     {
       "parameters": {
-        "content": "## Answer Composer Agent\nCurrent: placeholder n8n Code node formats the filtered result.\n\nFuture: grounded chat response with citations, plus table/graph updates in the webapp.\n\nFuture backend: /v1/query/answer",
-        "height": 300,
+        "content": "## Answer Composer Agent\nCurrent status: n8n placeholder Code node.\n\nCurrent input: databaseLookupAgent records + original follow-up question.\n\nCurrent output: conversational_query_output with answer, records, query_understanding, database_lookup.\n\nCurrent behavior: formats a simple found/not-found answer.\n\nTarget behavior: produce a grounded chat response and UI update.\n\nTarget input: lookup records, evidence snippets/citations, graph/table payloads, user question, confidence.\n\nTarget output: concise answer, cited supporting facts, table rows, graph-update payload, caveats, recommended next action.\n\nTarget endpoint: /v1/query/answer",
+        "height": 430,
         "width": 300,
         "color": 6
       },
@@ -709,6 +709,6 @@
   "staticData": null,
   "tags": [],
   "triggerCount": 0,
-  "updatedAt": "2026-05-27T12:55:00.000Z",
-  "versionId": "evonic-agent-oriented-orchestration-v4-current-backend-agents"
+  "updatedAt": "2026-05-27T14:15:00.000Z",
+  "versionId": "evonic-agent-oriented-orchestration-v5-agent-notes"
 }
