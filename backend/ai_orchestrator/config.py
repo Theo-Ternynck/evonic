@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     crawler_rate_limit_per_domain: int = 1
 
     openai_api_key: str | None = Field(default=None, repr=False)
+    openai_model: str = "gpt-4o"
+    anthropic_api_key: str | None = Field(default=None, repr=False)
+    anthropic_model: str = "claude-sonnet-4-20250514"
 
 
 @lru_cache

@@ -26,6 +26,10 @@ class SupervisorOrchestrator(BaseAgent):
     async def run(self, scenario: ScenarioRequest, context: AgentContext) -> AgentResult:
         results = []
         working_context = AgentContext(context)
+        # Pre-load the Phase 1 dataset so all agents can access it
+        dataset = load_phase1_dataset()
+        working_context["phase1_dataset"] = dataset
+        working_context["market_index"] = MarketIndexService(dataset)
         for agent in self.agents:
             result = await agent.run(scenario, working_context)
             results.append(result.model_dump(mode="json"))

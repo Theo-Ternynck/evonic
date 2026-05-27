@@ -1,315 +1,396 @@
-"use client";
+'use client'
 
-import { useCallback, useEffect, useState } from "react";
-import { IntakeForm, type IntakeValues } from "@/components/IntakeForm";
-import {
-  agentResult,
-  api,
-  type AgentStep,
-  type Challenge,
-  type Health,
-  type PartnerScore,
-  type Phase1Stats,
-  type SearchCriteria,
-} from "@/lib/api";
-import { toScenarioPayload } from "@/lib/criteria";
+import { useEffect, useRef, useState } from 'react'
+import CompanyCard from '@/components/CompanyCard'
+import PartnerGraph from '@/components/PartnerGraph'
 
-function StatCard({ label, value }: { label: string; value: number | string }) {
-  return (
-    <div className="rounded-xl border border-slate-700 bg-slate-900/80 p-4">
-      <p className="text-xs uppercase tracking-wide text-slate-400">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-evonik-teal">
-        {typeof value === "number" ? value.toLocaleString() : value}
-      </p>
-    </div>
-  );
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+interface Message {
+  role: 'user' | 'assistant'
+  content: string
+  timestamp: number
 }
 
-type Phase = "intake" | "searching" | "results";
+interface GraphData {
+  nodes: {
+    id: string
+    label: string
+    country: string
+    type: string
+    partner_count: number
+    available: boolean
+    score: number
+    tags: string[]
+  }[]
+  edges: {
+    source: string
+    target: string
+    type: string
+    evidence?: string
+  }[]
+}
+
+interface CompanyResult {
+  company: string
+  country?: string
+  score: number
+  entity_type: string
+  tags: string[]
+  is_open?: boolean
+  partner_count?: number
+  rationale?: string
+  intel_value?: string
+  source?: string
+  source_url?: string
+  products?: string[]
+  relationships?: { related_company?: string; relationship_type?: string }[]
+}
+
+interface ChatResponse {
+  response: string
+  session_id: string
+  graph_data: GraphData | null
+  candidates: CompanyResult[]
+  intel: CompanyResult[]
+  scenarios: null
+  phase: string
+}
+
+// ── Constants ─────────────────────────────────────────────────────────────────
+
+const DEMO_PROMPTS = [
+  {
+    label: 'Challenge 1 — SpeoCare T60 (tributyrin ≥60%)',
+    value: 'Challenge 1',
+    description: 'US 1000t · EU 500t · India 500t · SA 100t',
+  },
+  {
+    label: 'Challenge 2 — Phytogenic / Eimeria',
+    value: 'Challenge 2',
+    description: 'Saponin-rich, no pesticides · same markets',
+  },
+  {
+    label: 'Bonus — Post-weaning piglet diarrhea',
+    value: 'Bonus challenge',
+    description: 'Formic acid 50% + chili 3% · toll manufacturing',
+  },
+]
+
+const GREETING: Message = {
+  role: 'assistant',
+  content:
+    "Hello! I'm your Partner Discovery Co-Pilot.\n\n" +
+    "Tell me what you're looking for — just describe it naturally, like you would to a colleague. " +
+    "I'll search industry forums and trade databases to find the right manufacturing partners.\n\n" +
+    "You can also click one of the demo challenges below to get started.",
+  timestamp: Date.now(),
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function MessageBubble({ msg }: { msg: Message }) {
+  const isUser = msg.role === 'user'
+  return (
+    <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+      {!isUser && (
+        <div className="mr-2 mt-1 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-evonik-teal/20 text-xs font-bold text-evonik-teal">
+          AI
+        </div>
+      )}
+      <div
+        className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+          isUser
+            ? 'rounded-tr-sm bg-evonik-purple/80 text-white'
+            : 'rounded-tl-sm bg-slate-800/80 text-slate-100'
+        }`}
+        style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
+      >
+        {msg.content}
+      </div>
+    </div>
+  )
+}
+
+function TypingIndicator() {
+  return (
+    <div className="flex justify-start">
+      <div className="mr-2 mt-1 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-evonik-teal/20 text-xs font-bold text-evonik-teal">
+        AI
+      </div>
+      <div className="flex items-center gap-1 rounded-2xl rounded-tl-sm bg-slate-800/80 px-4 py-3">
+        <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 [animation-delay:0ms]" />
+        <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 [animation-delay:150ms]" />
+        <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 [animation-delay:300ms]" />
+      </div>
+    </div>
+  )
+}
+
+// ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function HomePage() {
-  const [phase, setPhase] = useState<Phase>("intake");
-  const [health, setHealth] = useState<Health | null>(null);
-  const [stats, setStats] = useState<Phase1Stats | null>(null);
-  const [challenges, setChallenges] = useState<Challenge[]>([]);
-  const [criteria, setCriteria] = useState<SearchCriteria | null>(null);
-  const [searchKeywords, setSearchKeywords] = useState<string[]>([]);
-  const [agentResults, setAgentResults] = useState<AgentStep[] | null>(null);
-  const [apiError, setApiError] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[]>([GREETING])
+  const [input, setInput] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [graphData, setGraphData] = useState<GraphData | null>(null)
+  const [candidates, setCandidates] = useState<CompanyResult[]>([])
+  const [intel, setIntel] = useState<CompanyResult[]>([])
+  const [graphFilter, setGraphFilter] = useState<'all' | 'producers' | 'available'>('all')
+  const [intelOpen, setIntelOpen] = useState(false)
+  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const [sessionId] = useState<string>(() => {
+    if (typeof window === 'undefined') return 'default'
+    const stored = localStorage.getItem('evonic_session')
+    if (stored) return stored
+    const id = crypto.randomUUID()
+    localStorage.setItem('evonic_session', id)
+    return id
+  })
 
   useEffect(() => {
-    void (async () => {
-      try {
-        const [h, c] = await Promise.all([api.health(), api.challenges()]);
-        setHealth(h);
-        setChallenges(c);
-      } catch (e) {
-        setApiError(e instanceof Error ? e.message : "API unavailable");
-      }
-    })();
-  }, []);
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages, isLoading])
 
-  const startSearch = async (values: IntakeValues) => {
-    setCriteria(values);
-    setPhase("searching");
-    setApiError(null);
-    setAgentResults(null);
-    setSearchKeywords([]);
+  const sendMessage = async (text: string) => {
+    if (!text.trim() || isLoading) return
+
+    const userMsg: Message = { role: 'user', content: text, timestamp: Date.now() }
+    setMessages(prev => [...prev, userMsg])
+    setInput('')
+    setIsLoading(true)
 
     try {
-      const payload = toScenarioPayload(values);
-      const [s, result] = await Promise.all([
-        api.phase1Stats(),
-        api.runScenario(payload),
-      ]);
-      setStats(s);
-      setAgentResults(result.result.agent_results as AgentStep[]);
-      const partner = result.result.agent_results.find(
-        (a) => a.agent_name === "partner_matching",
-      );
-      const kw = (partner?.result as { search_keywords?: string[] } | undefined)
-        ?.search_keywords;
-      if (kw) setSearchKeywords(kw);
-      setPhase("results");
-    } catch (e) {
-      setApiError(e instanceof Error ? e.message : "Search failed");
-      setPhase("intake");
-    }
-  };
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, session_id: sessionId }),
+      })
+      const data: ChatResponse = await res.json()
 
-  const resetSearch = () => {
-    setPhase("intake");
-    setCriteria(null);
-    setAgentResults(null);
-    setSearchKeywords([]);
-    setApiError(null);
-  };
+      setMessages(prev => [
+        ...prev,
+        { role: 'assistant', content: data.response, timestamp: Date.now() },
+      ])
+
+      if (data.graph_data && data.graph_data.nodes.length > 0) {
+        setGraphData(data.graph_data)
+      }
+      if (data.candidates?.length) setCandidates(data.candidates)
+      if (data.intel?.length) setIntel(data.intel)
+    } catch {
+      setMessages(prev => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: 'Connection error — check the backend is running on port 8002.',
+          timestamp: Date.now(),
+        },
+      ])
+    } finally {
+      setIsLoading(false)
+      inputRef.current?.focus()
+    }
+  }
+
+  const handleNodeClick = (nodeId: string, label: string) => {
+    void sendMessage(
+      `Tell me more about ${label} — what do we know about their production capacity, existing partnerships, and availability?`,
+    )
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      void sendMessage(input)
+    }
+  }
+
+  const hasResults = candidates.length > 0 || intel.length > 0
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
-      <header className="mb-10 border-b border-slate-800 pb-8">
-        <p className="text-sm font-medium text-evonik-purple">
-          Evonik Specialty Nutrition
-        </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight">
-          AI Orchestrator — Partner Discovery
-        </h1>
-        <p className="mt-2 max-w-2xl text-slate-400">
-          Tell us what you need and your criteria — we search the market index and
-          rank partners, scenarios, and regulatory evidence.
-        </p>
-        {health && (
-          <p className="mt-3 text-sm text-slate-500">
-            API: <span className="text-emerald-400">{health.status}</span> ·{" "}
-            {health.app}
+    <div className="flex h-screen overflow-hidden bg-slate-950 text-slate-100">
+      {/* ── LEFT: Chat Panel ─────────────────────────────────────────────── */}
+      <div className="flex w-1/2 flex-col border-r border-slate-800">
+        {/* Header */}
+        <div className="flex-shrink-0 border-b border-slate-800 px-6 py-4">
+          <p className="text-xs font-medium uppercase tracking-widest text-evonik-purple">
+            Evonik Specialty Nutrition
           </p>
-        )}
-      </header>
-
-      {apiError && (
-        <div className="mb-6 rounded-lg border border-red-800 bg-red-950/50 px-4 py-3 text-red-200">
-          {apiError}
+          <h1 className="mt-0.5 text-lg font-bold">Partner Discovery Co-Pilot</h1>
         </div>
-      )}
 
-      {phase === "intake" && (
-        <IntakeForm
-          challenges={challenges}
-          submitting={false}
-          onSubmit={(v) => void startSearch(v)}
-        />
-      )}
+        {/* Messages */}
+        <div className="flex-1 overflow-y-auto px-5 py-4">
+          <div className="space-y-4">
+            {messages.map((msg, i) => (
+              <MessageBubble key={i} msg={msg} />
+            ))}
+            {isLoading && <TypingIndicator />}
+            <div ref={messagesEndRef} />
+          </div>
 
-      {phase === "searching" && (
-        <div className="rounded-xl border border-slate-700 bg-slate-900/80 p-12 text-center">
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-evonik-teal border-t-transparent" />
-          <p className="mt-4 text-lg font-medium">Searching partners…</p>
-          <p className="mt-2 text-sm text-slate-400">
-            Matching your criteria against {stats?.companies ?? "1,700+"} companies
-            in the Phase 1 index
-          </p>
-        </div>
-      )}
-
-      {phase === "results" && criteria && (
-        <>
-          <section className="mb-8 rounded-xl border border-slate-700 bg-slate-900/60 p-5">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <p className="text-xs uppercase text-slate-500">Your search</p>
-                <h2 className="mt-1 text-xl font-semibold">{criteria.title}</h2>
-                <p className="mt-2 text-slate-300">{criteria.product_need}</p>
-              </div>
-              <button
-                type="button"
-                onClick={resetSearch}
-                className="rounded-lg border border-slate-600 px-4 py-2 text-sm hover:bg-slate-800"
-              >
-                New search
-              </button>
+          {/* Demo buttons — show when only the greeting is visible */}
+          {messages.length === 1 && !isLoading && (
+            <div className="mt-6 space-y-2">
+              <p className="text-xs uppercase tracking-wide text-slate-500">Demo challenges</p>
+              {DEMO_PROMPTS.map(p => (
+                <button
+                  key={p.value}
+                  type="button"
+                  onClick={() => void sendMessage(p.value)}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-900/60 px-4 py-3 text-left hover:border-evonik-teal/50 hover:bg-slate-800/60 transition-colors"
+                >
+                  <p className="text-sm font-medium text-slate-200">{p.label}</p>
+                  <p className="mt-0.5 text-xs text-slate-500">{p.description}</p>
+                </button>
+              ))}
             </div>
-            {searchKeywords.length > 0 && (
-              <p className="mt-3 text-sm text-slate-500">
-                Keywords used:{" "}
-                <span className="text-evonik-teal">
-                  {searchKeywords.join(", ")}
-                </span>
-              </p>
-            )}
-          </section>
+          )}
+        </div>
 
-          {stats && (
-            <section className="mb-10">
-              <h2 className="mb-4 text-lg font-semibold">Market index searched</h2>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <StatCard label="Source sites" value={stats.source_sites} />
-                <StatCard label="Companies" value={stats.companies} />
-                <StatCard label="Ingredients" value={stats.ingredients} />
-                <StatCard label="Certification links" value={stats.relationships} />
+        {/* Input */}
+        <div className="flex-shrink-0 border-t border-slate-800 px-5 py-4">
+          <div className="flex gap-2">
+            <input
+              ref={inputRef}
+              type="text"
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Describe what you need…"
+              disabled={isLoading}
+              className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 outline-none focus:border-evonik-teal transition-colors disabled:opacity-50"
+            />
+            <button
+              type="button"
+              onClick={() => void sendMessage(input)}
+              disabled={isLoading || !input.trim()}
+              className="flex-shrink-0 rounded-xl bg-evonik-teal px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+            >
+              Send
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ── RIGHT: Graph + Results Panel ─────────────────────────────────── */}
+      <div className="flex w-1/2 flex-col overflow-hidden">
+        {/* Graph header + filters */}
+        <div className="flex-shrink-0 border-b border-slate-800 px-5 py-3">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              Partner Network
+              {graphData && (
+                <span className="ml-2 text-evonik-teal">
+                  {graphData.nodes.length} companies · {graphData.edges.length} links
+                </span>
+              )}
+            </p>
+            <div className="flex gap-1">
+              {(['all', 'producers', 'available'] as const).map(f => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setGraphFilter(f)}
+                  className={`rounded-lg px-2.5 py-1 text-xs capitalize transition-colors ${
+                    graphFilter === f
+                      ? 'bg-evonik-teal text-white'
+                      : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
+                  }`}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Graph */}
+        <div className="flex-shrink-0 border-b border-slate-800" style={{ height: '42%' }}>
+          <PartnerGraph
+            data={graphData}
+            onNodeClick={handleNodeClick}
+            activeFilter={graphFilter}
+          />
+        </div>
+
+        {/* Results — scrollable */}
+        <div className="flex-1 overflow-y-auto px-5 py-4">
+          {!hasResults && (
+            <div className="flex h-full items-center justify-center">
+              <p className="text-sm text-slate-600">
+                Results will appear here after your search
+              </p>
+            </div>
+          )}
+
+          {candidates.length > 0 && (
+            <section className="mb-6">
+              <div className="mb-3 flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-evonik-teal" />
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  Partnership Candidates
+                </h2>
+                <span className="rounded-full bg-evonik-teal/20 px-2 py-0.5 text-xs text-evonik-teal">
+                  {candidates.length}
+                </span>
+              </div>
+              <div className="space-y-3">
+                {candidates.map((c, i) => (
+                  <CompanyCard
+                    key={`${c.company}-${i}`}
+                    company={c}
+                    group="candidate"
+                    onClick={name =>
+                      void sendMessage(
+                        `Tell me more about ${name} — what do we know about their production capacity, existing partnerships, and availability?`,
+                      )
+                    }
+                  />
+                ))}
               </div>
             </section>
           )}
 
-          <ResultsSections agentResults={agentResults} />
-        </>
-      )}
-    </main>
-  );
-}
-
-function ResultsSections({ agentResults }: { agentResults: AgentStep[] | null }) {
-  if (!agentResults) return null;
-
-  const shortlist =
-    (agentResult<{ shortlist: PartnerScore[] }>(agentResults, "partner_matching")
-      ?.shortlist ?? []) as PartnerScore[];
-
-  const options =
-    agentResult<{
-      scenario_options: {
-        name: string;
-        setup_type: string;
-        landed_cost_assumptions: string[];
-      }[];
-    }>(agentResults, "scenario_landed_cost")?.scenario_options ?? [];
-
-  const briefing = agentResult<{
-    summary: string;
-    required_documents: string[];
-    open_questions: string[];
-  }>(agentResults, "regulatory_briefing");
-
-  return (
-    <>
-      {shortlist.length > 0 ? (
-        <section className="mb-10">
-          <h2 className="mb-4 text-lg font-semibold">
-            Partner shortlist (top {shortlist.length})
-          </h2>
-          <div className="overflow-x-auto rounded-xl border border-slate-800">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-900 text-slate-400">
-                <tr>
-                  <th className="px-4 py-2">#</th>
-                  <th className="px-4 py-2">Company</th>
-                  <th className="px-4 py-2">Score</th>
-                  <th className="px-4 py-2">Rationale</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shortlist.map((row, idx) => (
-                  <tr key={row.company_name} className="border-t border-slate-800">
-                    <td className="px-4 py-2">{idx + 1}</td>
-                    <td className="px-4 py-2 font-medium">{row.company_name}</td>
-                    <td className="px-4 py-2 text-evonik-teal">
-                      {(row.score * 100).toFixed(0)}%
-                    </td>
-                    <td className="px-4 py-2 text-slate-400">
-                      {row.rationale.join(" ")}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ) : (
-        <section className="mb-10 rounded-xl border border-amber-800/50 bg-amber-950/30 p-4 text-amber-100">
-          No partners matched your criteria. Try broader product terms or fewer
-          must-have constraints.
-        </section>
-      )}
-
-      {options.length > 0 && (
-        <section className="mb-10">
-          <h2 className="mb-4 text-lg font-semibold">Landed-cost scenarios</h2>
-          <div className="grid gap-3 md:grid-cols-2">
-            {options.map((opt) => (
-              <div
-                key={opt.setup_type}
-                className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"
+          {intel.length > 0 && (
+            <section>
+              <button
+                type="button"
+                className="mb-3 flex w-full items-center gap-2"
+                onClick={() => setIntelOpen(o => !o)}
               >
-                <p className="font-medium">{opt.name}</p>
-                <p className="text-xs text-slate-500">{opt.setup_type}</p>
-                <ul className="mt-2 list-disc pl-4 text-sm text-slate-400">
-                  {opt.landed_cost_assumptions.map((a) => (
-                    <li key={a}>{a}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {briefing && (
-        <section className="mb-10">
-          <h2 className="mb-4 text-lg font-semibold">Regulatory briefing pack</h2>
-          <p className="mb-3 text-slate-300">{briefing.summary}</p>
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <p className="text-xs uppercase text-slate-500">Required documents</p>
-              <ul className="mt-1 list-disc pl-4 text-sm text-slate-400">
-                {briefing.required_documents.map((d) => (
-                  <li key={d}>{d}</li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <p className="text-xs uppercase text-slate-500">Open questions</p>
-              <ul className="mt-1 list-disc pl-4 text-sm text-slate-400">
-                {briefing.open_questions.map((q) => (
-                  <li key={q}>{q}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
-      )}
-
-      <section>
-        <h2 className="mb-4 text-lg font-semibold">Agent pipeline</h2>
-        <ol className="space-y-3">
-          {agentResults.map((step, i) => (
-            <li
-              key={step.agent_name}
-              className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"
-            >
-              <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-sm font-bold">
-                  {i + 1}
+                <div className="h-2 w-2 rounded-full bg-amber-500" />
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  Market Intelligence
+                </h2>
+                <span className="rounded-full bg-amber-900/40 px-2 py-0.5 text-xs text-amber-400">
+                  {intel.length}
                 </span>
-                <div>
-                  <p className="font-medium">{step.agent_name}</p>
-                  <p className="text-sm text-slate-400">
-                    {step.status} · {(step.confidence * 100).toFixed(0)}%
-                  </p>
+                <span className="ml-auto text-slate-500">{intelOpen ? '▴' : '▾'}</span>
+              </button>
+              {intelOpen && (
+                <div className="space-y-3">
+                  {intel.map((c, i) => (
+                    <CompanyCard
+                      key={`${c.company}-${i}`}
+                      company={c}
+                      group="intel"
+                      onClick={name =>
+                        void sendMessage(
+                          `Tell me about ${name} — are they a distributor or producer? Who do they distribute for?`,
+                        )
+                      }
+                    />
+                  ))}
                 </div>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-    </>
-  );
+              )}
+            </section>
+          )}
+        </div>
+      </div>
+    </div>
+  )
 }
