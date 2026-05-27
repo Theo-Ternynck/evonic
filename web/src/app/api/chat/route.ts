@@ -37,6 +37,35 @@ function backendErrorResponse(detail: string) {
   }
 }
 
+function trimGraphData(data: unknown) {
+  if (
+    !data ||
+    typeof data !== 'object' ||
+    !('graph_data' in data) ||
+    !(data as { graph_data?: unknown }).graph_data
+  ) {
+    return data
+  }
+
+  const response = data as {
+    graph_data?: {
+      nodes?: Array<{ id?: string; score?: number }>
+      edges?: Array<{ source?: string; target?: string }>
+    }
+  }
+  const graphData = response.graph_data
+  if (!graphData || !Array.isArray(graphData.nodes)) return data
+
+  const nodes = graphData.nodes.filter(node => (node.score ?? 0) > 20)
+  const nodeIds = new Set(nodes.map(node => node.id).filter(Boolean))
+  const edges = Array.isArray(graphData.edges)
+    ? graphData.edges.filter(edge => nodeIds.has(edge.source) && nodeIds.has(edge.target))
+    : []
+
+  response.graph_data = { ...graphData, nodes, edges }
+  return response
+}
+
 export async function POST(request: Request) {
   const body = await request.json() as { message?: string; session_id?: string }
   try {
@@ -68,7 +97,7 @@ export async function POST(request: Request) {
       return NextResponse.json(backendErrorResponse(detail))
     }
 
-    return NextResponse.json(data)
+    return NextResponse.json(trimGraphData(data))
   } catch {
     return NextResponse.json(mockResponse(body.message ?? ''))
   }

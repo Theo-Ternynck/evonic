@@ -2,8 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --evonik-purple: #7A1E8B;
+  --evonik-teal: #009999;
+  --bg: #F7F8FA;
+  --surface: #FFFFFF;
+  --surface-muted: #F3F4F6;
+  --border: #E5E7EB;
+  --text-primary: #111827;
+  --text-secondary: #4B5563;
+  --text-muted: #6B7280;
+  --success: #16A34A;
+  --warning: #D97706;
+  --danger: #DC2626;
+  --info: #2563EB;
+}
+
 body {
-  @apply bg-slate-950 text-slate-100 antialiased;
+  @apply antialiased;
+  background: var(--bg);
+  color: var(--text-primary);
 }
 
 @keyframes graphPulse {
