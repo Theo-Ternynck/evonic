@@ -1,5 +1,6 @@
 import hashlib
 import uuid
+from typing import List, Optional
 
 from ai_orchestrator.domain import Phase1Dataset
 
@@ -14,7 +15,7 @@ class HashEmbeddingService:
     def __init__(self, dimensions: int = 64) -> None:
         self.dimensions = dimensions
 
-    def embed(self, text: str) -> list[float]:
+    def embed(self, text: str) -> List[float]:
         vector = [0.0] * self.dimensions
         tokens = [token for token in text.casefold().split() if token]
         for token in tokens:
@@ -34,7 +35,7 @@ class VectorRepository:
         self,
         url: str,
         collection_name: str = "phase1_market_index",
-        embedding_service: HashEmbeddingService | None = None,
+        embedding_service: Optional[HashEmbeddingService] = None,
     ) -> None:
         self.url = url
         self.collection_name = collection_name

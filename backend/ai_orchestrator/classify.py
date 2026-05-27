@@ -9,6 +9,7 @@ import json
 import logging
 import re
 from pathlib import Path
+from typing import Dict, List, Optional
 
 from ai_orchestrator.config import get_settings
 
@@ -63,12 +64,12 @@ def _get_client():
     return OpenAI(api_key=api_key, base_url=base_url) if base_url else OpenAI(api_key=api_key)
 
 
-def _candidate_api_keys() -> list[str]:
+def _candidate_api_keys() -> List[str]:
     """
     Return OpenAI API keys in priority order, de-duplicated.
     """
     settings = get_settings()
-    keys: list[str] = []
+    keys: List[str] = []
     for key in (settings.openai_api_key, settings.openai_api_key_backup):
         if not key:
             continue
@@ -81,7 +82,7 @@ def _candidate_api_keys() -> list[str]:
 def _create_completion_with_key_fallback(
     *,
     model: str,
-    messages: list[dict],
+    messages: List[dict],
     max_tokens: int,
     temperature: float,
 ):
@@ -100,10 +101,10 @@ def _create_completion_with_key_fallback(
             "Add it to backend/.env or export OPENAI_API_KEY=sk-..."
         )
 
-    last_exc: Exception | None = None
+    last_exc: Optional[Exception] = None
     for idx, key in enumerate(keys):
         try:
-            client = OpenAI(api_key=key)
+            client = OpenAI(api_key=key, timeout=25.0, max_retries=0)
             return client.chat.completions.create(
                 model=model,
                 messages=messages,
@@ -279,6 +280,15 @@ def build_graph_data(companies: list) -> dict:
     def slugify(name: str) -> str:
         return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
+    def as_str(value) -> Optional[str]:
+        return str(value) if value is not None else None
+
+    def website_url(company) -> Optional[str]:
+        return as_str(
+            getattr(company, "website_url", None)
+            or getattr(company, "website", None)
+        )
+
     nodes = []
     edges = []
     seen_edge_pairs: set = set()
@@ -307,6 +317,17 @@ def build_graph_data(companies: list) -> dict:
             "source_url": getattr(company, "source_url", None),
             "production_location": getattr(company, "production_location", None),
             "products": products,
+            "lat": getattr(company, "lat", None),
+            "lng": getattr(company, "lng", None),
+            "website_url": website_url(company),
+            "product_url": as_str(getattr(company, "product_url", None)),
+            "product_local_name": getattr(company, "product_local_name", None),
+            "exclusivity_candidate": getattr(company, "exclusivity_candidate", None),
+            "production_capacity_tons_year": getattr(
+                company,
+                "production_capacity_tons_year",
+                None,
+            ),
         })
 
         for rel in getattr(company, "relationships", []):

@@ -1,3 +1,5 @@
+from typing import List
+
 from ai_orchestrator.agents.base import AgentContext, BaseAgent
 from ai_orchestrator.domain import AgentResult, ScenarioRequest
 
@@ -9,7 +11,7 @@ class EvidenceQAAgent(BaseAgent):
     async def run(self, scenario: ScenarioRequest, context: AgentContext) -> AgentResult:
         partner = context.get("partner_matching", {}).get("result", {})
         shortlist = partner.get("shortlist", [])
-        missing: list[str] = []
+        missing: List[str] = []
         if not shortlist:
             missing.append("Partner shortlist is empty.")
         elif not any(item.get("evidence") for item in shortlist):

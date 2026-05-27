@@ -1,8 +1,10 @@
+import asyncio
 import json
 import re
 import time
 from collections import defaultdict
 from pathlib import Path
+from typing import Dict, List, Optional
 
 import yaml
 from fastapi import APIRouter
@@ -91,7 +93,7 @@ class ChatRequest(BaseModel):
     session_id: str = "default"
 
 
-def _step_result(agent_results: list[dict], agent_name: str) -> dict:
+def _step_result(agent_results: List[dict], agent_name: str) -> dict:
     for step in agent_results:
         if step.get("agent_name") == agent_name:
             return step.get("result", {}) or {}
@@ -111,6 +113,65 @@ SEARCH_TRIGGERS = [
     "need a",
 ]
 
+GRAPH_NODE_EXTRA_FIELDS = [
+    "lat",
+    "lng",
+    "website_url",
+    "product_url",
+    "product_local_name",
+    "exclusivity_candidate",
+    "production_capacity_tons_year",
+]
+
+
+def _ensure_graph_node_fields(graph_data: Optional[dict]) -> Optional[dict]:
+    if not graph_data:
+        return graph_data
+    for node in graph_data.get("nodes", []):
+        for field in GRAPH_NODE_EXTRA_FIELDS:
+            node.setdefault(field, None)
+    return graph_data
+
+
+async def _local_partner_result(message: str, session_id: str) -> dict:
+    scenario = ScenarioRequest(
+        scenario_id=f"chat-{session_id}",
+        title="Chat partner search",
+        product_need=message,
+    )
+    partner_context = AgentContext({
+        "product_need": message,
+        "skip_live_enrichment": True,
+    })
+    partner_result = await PartnerMatchingAgent().run(scenario, partner_context)
+    return partner_result.result
+
+
+async def _run_live_enrichment(message: str, session_id: str) -> None:
+    try:
+        scenario = ScenarioRequest(
+            scenario_id=f"chat_{int(time.time())}",
+            title=f"Chat search: {message[:48]}",
+            product_need=message,
+            specifications=[],
+            constraints=[],
+        )
+        orchestrator = SupervisorOrchestrator()
+        orchestrator_result = await asyncio.wait_for(
+            orchestrator.run(scenario, AgentContext()),
+            timeout=2.0,
+        )
+        agent_results = orchestrator_result.result.get("agent_results", [])
+        matching_result = _step_result(agent_results, "partner_matching")
+        graph_data = _ensure_graph_node_fields(matching_result.get("graph_data"))
+        if graph_data:
+            _graph_store[session_id] = graph_data
+        if matching_result.get("candidates"):
+            _sessions[session_id]["candidates"] = matching_result.get("candidates", [])
+            _sessions[session_id]["intel"] = matching_result.get("intel", [])
+    except Exception:
+        return
+
 
 @router.post("/chat")
 async def chat(request: ChatRequest) -> dict:
@@ -128,12 +189,22 @@ async def chat(request: ChatRequest) -> dict:
 
     history: list = _sessions[session_id]["messages"]
 
-    # chat_with_agent is synchronous; fine for MVP (short sessions)
+    # chat_with_agent is synchronous; keep it bounded so the demo response
+    # always returns local search results even if OpenAI is slow.
     try:
-        response_text = chat_with_agent(
-            message=message,
-            history=history,
-            system_prompt=system_prompt,
+        response_text = await asyncio.wait_for(
+            asyncio.to_thread(
+                chat_with_agent,
+                message=message,
+                history=history,
+                system_prompt=system_prompt,
+            ),
+            timeout=2.0,
+        )
+    except asyncio.TimeoutError:
+        response_text = (
+            "I found local FAMIQS partner candidates. Live enrichment is running "
+            "separately and will not block this response."
         )
     except Exception as exc:
         err_msg = str(exc)
@@ -179,30 +250,40 @@ async def chat(request: ChatRequest) -> dict:
         "error": None,
     }
     try:
-        scenario = ScenarioRequest(
-            scenario_id=f"chat_{int(time.time())}",
-            title=f"Chat search: {message[:48]}",
-            product_need=message,
-            specifications=[],
-            constraints=[],
+        matching_result = await asyncio.wait_for(
+            _local_partner_result(message, session_id),
+            timeout=6.0,
         )
-        orchestrator = SupervisorOrchestrator()
-        orchestrator_result = await orchestrator.run(scenario, AgentContext())
-        agent_results = orchestrator_result.result.get("agent_results", [])
-        source_result = _step_result(agent_results, "source_discovery")
-        matching_result = _step_result(agent_results, "partner_matching")
+        asyncio.create_task(_run_live_enrichment(message, session_id))
         execution_report = {
             "real_search_executed": True,
-            "seed_source_count": source_result.get("seed_source_count", 0),
-            "sources_crawled": source_result.get("sources_crawled", 0),
-            "forum_companies_found": source_result.get("forum_companies_found", 0),
+            "seed_source_count": 0,
+            "sources_crawled": 0,
+            "forum_companies_found": 0,
             "search_sources_used": matching_result.get("search_sources_used", []),
             "total_found": matching_result.get("total_found", 0),
             "open_for_partnership": matching_result.get("open_for_partnership", 0),
             "candidate_count": len(matching_result.get("candidates", [])),
             "intel_count": len(matching_result.get("intel", [])),
-            "error": None,
+            "error": "Live enrichment running in background.",
         }
+    except asyncio.TimeoutError:
+        execution_report["error"] = "Live enrichment timed out; returned local FAMIQS data."
+        try:
+            matching_result = await asyncio.wait_for(
+                _local_partner_result(message, session_id),
+                timeout=6.0,
+            )
+            execution_report.update({
+                "real_search_executed": True,
+                "search_sources_used": matching_result.get("search_sources_used", []),
+                "total_found": matching_result.get("total_found", 0),
+                "open_for_partnership": matching_result.get("open_for_partnership", 0),
+                "candidate_count": len(matching_result.get("candidates", [])),
+                "intel_count": len(matching_result.get("intel", [])),
+            })
+        except Exception as exc:
+            execution_report["error"] = str(exc)
     except Exception as exc:
         execution_report["error"] = str(exc)
 
@@ -242,14 +323,10 @@ async def chat(request: ChatRequest) -> dict:
         and not matching_result.get("candidates")
     )
     if is_search:
-        scenario = ScenarioRequest(
-            scenario_id=f"chat-{session_id}",
-            title="Chat partner search",
-            product_need=message,
+        partner_data = await asyncio.wait_for(
+            _local_partner_result(message, session_id),
+            timeout=6.0,
         )
-        partner_context = AgentContext({"product_need": message})
-        partner_result = await PartnerMatchingAgent().run(scenario, partner_context)
-        partner_data = partner_result.result
         candidates = partner_data.get("candidates", [])
         intel = partner_data.get("intel", [])
         graph_data = partner_data.get("graph_data", graph_data)
@@ -271,10 +348,16 @@ async def chat(request: ChatRequest) -> dict:
     if "regulatory" in lower and "hs code" in lower:
         phase = "briefing"
 
+    resolved_graph_data = _ensure_graph_node_fields(
+        graph_data or matching_result.get("graph_data")
+    )
+    if resolved_graph_data:
+        _graph_store[session_id] = resolved_graph_data
+
     return {
         "response": response_text,
         "session_id": session_id,
-        "graph_data": graph_data or matching_result.get("graph_data"),
+        "graph_data": resolved_graph_data,
         "candidates": matching_result.get("candidates", []) or candidates,
         "intel": matching_result.get("intel", []) or intel,
         "scenarios": None,

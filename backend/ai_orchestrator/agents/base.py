@@ -1,10 +1,10 @@
 from abc import ABC, abstractmethod
-from typing import Any
+from typing import Any, Dict, List, Optional
 
 from ai_orchestrator.domain import AgentResult, Evidence, ScenarioRequest
 
 
-class AgentContext(dict[str, Any]):
+class AgentContext(Dict[str, Any]):
     """Shared task context passed between agents."""
 
 
@@ -22,11 +22,11 @@ class BaseAgent(ABC):
         self,
         *,
         status: str,
-        result: dict[str, Any] | None = None,
-        evidence: list[Evidence] | None = None,
+        result: Optional[Dict[str, Any]] = None,
+        evidence: Optional[List[Evidence]] = None,
         confidence: float = 0.5,
-        risks: list[str] | None = None,
-        next_actions: list[str] | None = None,
+        risks: Optional[List[str]] = None,
+        next_actions: Optional[List[str]] = None,
     ) -> AgentResult:
         return AgentResult(
             agent_name=self.name,
@@ -37,4 +37,3 @@ class BaseAgent(ABC):
             risks=risks or [],
             next_actions=next_actions or [],
         )
-

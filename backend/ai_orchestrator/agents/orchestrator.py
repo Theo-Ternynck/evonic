@@ -1,3 +1,5 @@
+from typing import List
+
 from ai_orchestrator.agents.base import AgentContext, BaseAgent
 from ai_orchestrator.agents.entity_resolution import EntityResolutionAgent
 from ai_orchestrator.agents.evidence_qa import EvidenceQAAgent
@@ -13,7 +15,7 @@ from ai_orchestrator.services.market_index import MarketIndexService, load_phase
 class SupervisorOrchestrator(BaseAgent):
     def __init__(self) -> None:
         super().__init__("supervisor_orchestrator")
-        self.agents: list[BaseAgent] = [
+        self.agents: List[BaseAgent] = [
             SourceDiscoveryAgent(),
             ExtractionNormalizationAgent(),
             EntityResolutionAgent(),
@@ -41,4 +43,3 @@ class SupervisorOrchestrator(BaseAgent):
             confidence=min((item["confidence"] for item in results), default=0.5),
             next_actions=["Enable Phase 2 web crawl and vector retrieval for richer evidence."],
         )
-

@@ -1,6 +1,7 @@
 import hashlib
 import re
 from collections import defaultdict
+from typing import Dict, List, Optional, Set, Tuple
 
 from ai_orchestrator.domain.models import (
     AdditiveCategory,
@@ -16,14 +17,14 @@ _SPACE_RE = re.compile(r"\s+")
 _PARENS_RE = re.compile(r"\(([^)]*)\)")
 
 
-def clean_text(value: str | None) -> str | None:
+def clean_text(value: Optional[str]) -> Optional[str]:
     if value is None:
         return None
     cleaned = _SPACE_RE.sub(" ", value).strip()
     return cleaned or None
 
 
-def canonical_key(*parts: str | None) -> str:
+def canonical_key(*parts: Optional[str]) -> str:
     normalized = "|".join((clean_text(part) or "").casefold() for part in parts)
     digest = hashlib.sha1(normalized.encode("utf-8")).hexdigest()[:16]
     return digest
@@ -61,7 +62,7 @@ def classify_ingredient(name: str) -> AdditiveCategory:
     return AdditiveCategory.UNKNOWN
 
 
-def production_method(name: str) -> str | None:
+def production_method(name: str) -> Optional[str]:
     matches = _PARENS_RE.findall(name)
     if not matches:
         return None
@@ -72,14 +73,17 @@ class Phase1Normalizer:
     def from_rows(
         self,
         *,
-        source_sites: list[SourceSite],
-        famiqs_rows: list[FamiqsCertificationRow],
+        source_sites: List[SourceSite],
+        famiqs_rows: List[FamiqsCertificationRow],
     ) -> Phase1Dataset:
-        company_certs: dict[str, set[str]] = defaultdict(set)
-        company_urls: dict[str, set[str]] = defaultdict(set)
-        company_lookup: dict[str, CanonicalCompany] = {}
-        ingredient_lookup: dict[str, CanonicalIngredient] = {}
-        relationships: dict[tuple[str, str, str, str], CertificationRelationship] = {}
+        company_certs: Dict[str, Set[str]] = defaultdict(set)
+        company_urls: Dict[str, Set[str]] = defaultdict(set)
+        company_lookup: Dict[str, CanonicalCompany] = {}
+        ingredient_lookup: Dict[str, CanonicalIngredient] = {}
+        relationships: Dict[
+            Tuple[str, str, str, str],
+            CertificationRelationship,
+        ] = {}
 
         for row in famiqs_rows:
             company_name = normalize_company_name(row.site_name)

@@ -1,6 +1,8 @@
+from typing import Dict, List
+
 from ai_orchestrator.domain import Company, PartnerScore, ScenarioRequest
 
-_REGION_HINTS: dict[str, list[str]] = {
+_REGION_HINTS: Dict[str, List[str]] = {
     "us": ["united states", "usa", "u.s.", "america"],
     "eu": ["europe", "germany", "france", "netherlands", "spain", "italy", "belgium"],
     "uk": ["united kingdom", "england", "britain"],
@@ -24,9 +26,9 @@ def _country_matches_market(company_country: str, market: str) -> bool:
 
 class PartnerScorer:
     def score(self, scenario: ScenarioRequest, company: Company) -> PartnerScore:
-        rationale: list[str] = []
+        rationale: List[str] = []
         score = 0.0
-        risks: list[str] = []
+        risks: List[str] = []
 
         # Certification quality: base 0.10 + up to 0.10 for multiple certs
         if company.certifications:

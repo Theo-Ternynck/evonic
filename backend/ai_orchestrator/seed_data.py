@@ -3,7 +3,11 @@ Demo seed data for Evonik Partner Discovery.
 Guarantees demo reliability when live forum crawling returns few results.
 """
 
-DEMO_COMPANIES: dict[str, list[dict]] = {
+import urllib.parse
+from typing import Dict, List
+
+
+DEMO_COMPANIES: Dict[str, List[dict]] = {
     "tributyrin": [
         {
             "name": "Perstorp AB",
@@ -167,20 +171,51 @@ DEMO_COMPANIES: dict[str, list[dict]] = {
 }
 
 
-def get_demo_companies(product_name: str) -> list[dict]:
+def _google_search_url(query: str) -> str:
+    return "https://www.google.com/search?q=" + urllib.parse.quote(query)
+
+
+def _with_url_fallbacks(companies: List[dict], product_name: str) -> List[dict]:
+    enriched = []
+    for company in companies:
+        item = dict(company)
+        name = item.get("name", "")
+        products = item.get("products") or []
+        product_local_name = item.get("product_local_name") or (
+            products[0] if products else product_name
+        )
+
+        if not item.get("website_url"):
+            item["website_url"] = _google_search_url(f"{name} feed additives")
+        if not item.get("product_url"):
+            item["product_url"] = _google_search_url(
+                f"{name} {product_name} feed additive"
+            )
+        item["product_local_name"] = product_local_name
+        enriched.append(item)
+    return enriched
+
+
+def get_demo_companies(product_name: str) -> List[dict]:
     """Return seeded companies for a product.
     Used as fallback when live search returns insufficient results."""
     pl = product_name.lower()
     if "tributyrin" in pl or "butyrin" in pl or "speocare" in pl or "speocure" in pl:
-        return DEMO_COMPANIES["tributyrin"]
+        return _with_url_fallbacks(DEMO_COMPANIES["tributyrin"], product_name)
     if "phytogen" in pl or "saponin" in pl or "eimeria" in pl or "quillaja" in pl:
-        return DEMO_COMPANIES["phytogenic"]
+        return _with_url_fallbacks(DEMO_COMPANIES["phytogenic"], product_name)
     if "formic" in pl:
-        return DEMO_COMPANIES["formic_acid"]
+        return _with_url_fallbacks(DEMO_COMPANIES["formic_acid"], product_name)
     if "chili" in pl or "capsaicin" in pl or "capsicum" in pl or "paprika" in pl:
-        return DEMO_COMPANIES["chili"]
+        return _with_url_fallbacks(DEMO_COMPANIES["chili"], product_name)
     # Bonus challenge: return formic + chili together
     if "post-weaning" in pl or "piglet" in pl or "diarrhea" in pl or "bonus" in pl:
-        return DEMO_COMPANIES["formic_acid"] + DEMO_COMPANIES["chili"]
+        return _with_url_fallbacks(
+            DEMO_COMPANIES["formic_acid"] + DEMO_COMPANIES["chili"],
+            product_name,
+        )
     # Unknown product — return a representative mix
-    return DEMO_COMPANIES["tributyrin"][:2] + DEMO_COMPANIES["phytogenic"][:1]
+    return _with_url_fallbacks(
+        DEMO_COMPANIES["tributyrin"][:2] + DEMO_COMPANIES["phytogenic"][:1],
+        product_name,
+    )

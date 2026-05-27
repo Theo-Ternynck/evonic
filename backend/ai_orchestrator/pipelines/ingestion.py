@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
+from typing import List, Optional
 
 from ai_orchestrator.config import Settings
 from ai_orchestrator.domain import Phase1Dataset, Phase1IngestionSummary
@@ -14,14 +15,14 @@ from ai_orchestrator.storage.vector import VectorRepository
 class IngestionPlan:
     seed_sources_count: int
     certification_rows_count: int
-    next_steps: list[str]
+    next_steps: List[str]
 
 
 class IngestionPipeline:
     def __init__(
         self,
-        loader: SpreadsheetSourceLoader | None = None,
-        normalizer: Phase1Normalizer | None = None,
+        loader: Optional[SpreadsheetSourceLoader] = None,
+        normalizer: Optional[Phase1Normalizer] = None,
     ) -> None:
         self.loader = loader or SpreadsheetSourceLoader()
         self.normalizer = normalizer or Phase1Normalizer()

@@ -1,5 +1,6 @@
 import os
 from functools import lru_cache
+from typing import Optional
 
 from pydantic import AliasChoices, BaseModel, Field
 
@@ -41,13 +42,13 @@ class Settings(BaseSettings):
     crawler_user_agent: str = "Evonik-AI-Orchestrator-MVP/0.1"
     crawler_rate_limit_per_domain: int = 1
 
-    openai_api_key: str | None = Field(
+    openai_api_key: Optional[str] = Field(
         default=None,
         repr=False,
         validation_alias=AliasChoices("OPENAI_API_KEY", "LLM_API_KEY"),
     )
-    openai_api_key_backup: str | None = Field(default=None, repr=False)
-    openai_api_base_url: str | None = Field(
+    openai_api_key_backup: Optional[str] = Field(default=None, repr=False)
+    openai_api_base_url: Optional[str] = Field(
         default=None,
         validation_alias=AliasChoices("OPENAI_API_BASE_URL", "LLM_API_BASE_URL"),
     )

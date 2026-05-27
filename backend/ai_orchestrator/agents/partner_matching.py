@@ -1,12 +1,92 @@
+import asyncio
 import logging
+import urllib.parse
 from collections import defaultdict
+from typing import Dict, List
 
 from ai_orchestrator.agents.base import AgentContext, BaseAgent
+from ai_orchestrator.agents.live_search_agent import LiveSearchAgent
 from ai_orchestrator.classify import build_graph_data
-from ai_orchestrator.domain import AgentResult, Company, Evidence, ScenarioRequest
+from ai_orchestrator.config import get_settings
+from ai_orchestrator.domain import (
+    AgentResult,
+    Company,
+    CompanyProfile,
+    Evidence,
+    Product,
+    ScenarioRequest,
+)
 from ai_orchestrator.services.market_index import MarketIndexService, scenario_keywords
 
 logger = logging.getLogger(__name__)
+
+
+def _google_search_url(query: str) -> str:
+    return "https://www.google.com/search?q=" + urllib.parse.quote(query)
+
+
+def _product_local_name(company: Company, product_need: str) -> str:
+    if getattr(company, "product_local_name", None):
+        return getattr(company, "product_local_name")
+    if company.products:
+        return company.products[0].name
+    return product_need
+
+
+def _ensure_url_fallbacks(company: Company, product_need: str) -> None:
+    website_url = getattr(company, "website_url", None) or (
+        str(company.website) if company.website else None
+    )
+    product_url = getattr(company, "product_url", None)
+    product_name = _product_local_name(company, product_need)
+
+    if not website_url:
+        website_url = _google_search_url(f"{company.name} feed additives")
+    if not product_url:
+        product_url = _google_search_url(f"{company.name} {product_need} feed additive")
+
+    object.__setattr__(company, "website_url", website_url)
+    object.__setattr__(company, "product_url", product_url)
+    object.__setattr__(company, "product_local_name", product_name)
+    object.__setattr__(
+        company,
+        "exclusivity_candidate",
+        getattr(company, "exclusivity_candidate", company.partner_count_estimate <= 2),
+    )
+
+
+def _company_from_live_profile(profile: CompanyProfile) -> Company:
+    company = Company(
+        name=profile.company_name,
+        country=profile.country,
+        website=profile.website_url,
+    )
+    company.entity_type = profile.company_type
+    company.partner_count_estimate = profile.partnership_count
+    company.partnership_available = profile.available_for_partnership
+    company.score = profile.score
+    company.source = "live_search"
+    company.source_url = str(profile.product_url)
+    company.production_location = profile.country
+    company.products = [Product(name=profile.product_local_name)]
+    company.tags = [
+        profile.company_type.upper(),
+        "AVAILABLE" if profile.available_for_partnership else "NOT AVAILABLE",
+    ]
+
+    object.__setattr__(company, "lat", profile.lat)
+    object.__setattr__(company, "lng", profile.lng)
+    object.__setattr__(company, "website_url", str(profile.website_url))
+    object.__setattr__(company, "product_url", str(profile.product_url))
+    object.__setattr__(company, "product_local_name", profile.product_local_name)
+    object.__setattr__(company, "exclusivity_candidate", profile.exclusivity_candidate)
+    object.__setattr__(
+        company,
+        "production_capacity_tons_year",
+        profile.production_capacity_tons_year,
+    )
+    object.__setattr__(company, "markets_active", profile.markets_active)
+    return company
 
 
 class PartnerMatchingAgent(BaseAgent):
@@ -17,12 +97,35 @@ class PartnerMatchingAgent(BaseAgent):
         service: MarketIndexService = context.get("market_index") or MarketIndexService()
         keywords = scenario_keywords(scenario)
         shortlist = service.rank_partners(scenario, top_n=10)
+        target_markets = [market.country_or_region for market in scenario.target_markets]
+
+        live_profiles: List[CompanyProfile] = []
+        live_enabled = (
+            scenario.product_need
+            and get_settings().enable_live_source_discovery
+            and not context.get("skip_live_enrichment")
+        )
+        if live_enabled:
+            try:
+                live_profiles = await asyncio.wait_for(
+                    asyncio.to_thread(
+                        LiveSearchAgent().search,
+                        scenario.product_need,
+                        target_markets,
+                    ),
+                    timeout=2.0,
+                )
+            except asyncio.TimeoutError:
+                logger.warning("Live search timed out for %s", scenario.product_need)
+            except Exception as exc:
+                logger.warning("Live search failed for %s: %s", scenario.product_need, exc)
+        live_companies = [_company_from_live_profile(profile) for profile in live_profiles]
 
         # Get FAMIQS company objects for graph/candidate building.
         # Prefer the richer classified runtime objects from extraction. Fall back
         # to canonical conversion when this agent is invoked directly.
-        dataset = context.get("phase1_dataset")
-        famiqs_companies: list[Company] = list(context.get("classified_companies", []))
+        dataset = context.get("phase1_dataset") or getattr(service, "dataset", None)
+        famiqs_companies: List[Company] = list(context.get("classified_companies", []))
         if not famiqs_companies and dataset:
             for cc in dataset.companies:
                 c = Company(name=cc.name, country=cc.country or "")
@@ -33,11 +136,11 @@ class PartnerMatchingAgent(BaseAgent):
                 famiqs_companies.append(c)
 
         # Merge forum companies from source_discovery into the working set
-        forum_company_dicts: list[dict] = (
+        forum_company_dicts: List[dict] = (
             context.get("source_discovery", {}).get("result", {}).get("forum_companies", [])
         )
 
-        forum_companies: list[Company] = []
+        forum_companies: List[Company] = []
         for fc in forum_company_dicts:
             c = Company(
                 name=fc.get("company_name", "Unknown"),
@@ -58,7 +161,7 @@ class PartnerMatchingAgent(BaseAgent):
             forum_companies.append(c)
 
         # Merge forum companies in — deduplicate by name, extend evidence if duplicate
-        companies: list[Company] = list(famiqs_companies)
+        companies: List[Company] = list(famiqs_companies)
         existing_names = {c.name.lower() for c in companies}
         for fc in forum_companies:
             key = fc.name.lower()
@@ -74,29 +177,13 @@ class PartnerMatchingAgent(BaseAgent):
                             existing.source_url = fc.source_url
                         break
 
-        # Seed fallback — guarantees demo reliability when live data is sparse
-        if len(companies) < 4 and scenario.product_need:
-            from ai_orchestrator.domain.models import Product
-            from ai_orchestrator.seed_data import get_demo_companies
-
-            for s in get_demo_companies(scenario.product_need):
-                if s["name"].lower() in existing_names:
-                    continue
-                c = Company(name=s["name"], country=s["country"])
-                c.entity_type = s["entity_type"]
-                c.partner_count_estimate = s["partner_count_estimate"]
-                c.has_exclusive_partner = s["has_exclusive_partner"]
-                c.exclusive_partner_name = s.get("exclusive_partner_name")
-                c.exclusive_partner_market = s.get("exclusive_partner_market")
-                c.tags = s["tags"]
-                c.score = s["score"]
-                c.source = s["source"]
-                c.source_url = s.get("source_url")
-                c.production_location = s.get("production_location")
-                c.relationships = s["relationships"]
-                c.products = [Product(name=p) for p in s.get("products", [])]
-                companies.append(c)
-                existing_names.add(s["name"].lower())
+        # Merge live-search companies after FAMIQS/forum records. Existing
+        # names win, so curated FAMIQS candidates keep priority.
+        for lc in live_companies:
+            key = lc.name.lower()
+            if key not in existing_names:
+                companies.append(lc)
+                existing_names.add(key)
 
         # Sort all by score descending — never filter, always tag and rank
         # Apply shortlist scores/rationales back onto company entities.
@@ -114,7 +201,7 @@ class PartnerMatchingAgent(BaseAgent):
         # If no explicit relationships are available, synthesize lightweight
         # country-cluster edges so the network is not visually disconnected.
         if not any(getattr(c, "relationships", []) for c in companies):
-            by_country: dict[str, list[Company]] = defaultdict(list)
+            by_country: Dict[str, List[Company]] = defaultdict(list)
             for c in companies:
                 country_key = (c.country or "").strip()
                 if country_key:
@@ -135,6 +222,8 @@ class PartnerMatchingAgent(BaseAgent):
                     )
 
         all_companies_sorted = sorted(companies, key=lambda c: c.score, reverse=True)
+        for c in all_companies_sorted:
+            _ensure_url_fallbacks(c, scenario.product_need)
 
         candidates = [c for c in all_companies_sorted if c.score > 20]
         intel = [c for c in all_companies_sorted if c.score <= 20]
@@ -175,6 +264,22 @@ class PartnerMatchingAgent(BaseAgent):
                         "products": [p.name for p in c.products[:3]],
                         "relationships": c.relationships,
                         "production_location": c.production_location,
+                        "lat": getattr(c, "lat", None),
+                        "lng": getattr(c, "lng", None),
+                        "website_url": getattr(c, "website_url", None)
+                        or (str(c.website) if c.website else None),
+                        "product_url": getattr(c, "product_url", None),
+                        "product_local_name": getattr(c, "product_local_name", None),
+                        "exclusivity_candidate": getattr(
+                            c,
+                            "exclusivity_candidate",
+                            None,
+                        ),
+                        "production_capacity_tons_year": getattr(
+                            c,
+                            "production_capacity_tons_year",
+                            None,
+                        ),
                     }
                     for c in candidates
                 ],
@@ -198,7 +303,11 @@ class PartnerMatchingAgent(BaseAgent):
                     for c in intel
                 ],
                 "graph_data": graph_data,
-                "search_sources_used": ["famiqs"] + (["forum"] if forum_company_dicts else []),
+                "search_sources_used": (
+                    ["famiqs"]
+                    + (["forum"] if forum_company_dicts else [])
+                    + (["live_search"] if live_profiles else [])
+                ),
                 "total_found": len(all_companies_sorted),
                 "open_for_partnership": len([c for c in candidates if c.is_open_for_partnership]),
             },

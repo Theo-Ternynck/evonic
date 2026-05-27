@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Optional
 
 import httpx
 
@@ -7,7 +8,7 @@ import httpx
 class CrawlResult:
     url: str
     status_code: int
-    content_type: str | None
+    content_type: Optional[str]
     body: str
 
 
@@ -26,4 +27,3 @@ class Crawler:
             content_type=response.headers.get("content-type"),
             body=response.text,
         )
-

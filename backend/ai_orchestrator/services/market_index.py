@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Dict, List, Optional, Set
 
 from ai_orchestrator.domain import (
     CanonicalCompany,
@@ -18,7 +19,7 @@ from ai_orchestrator.services.normalization import classify_ingredient
 from ai_orchestrator.services.scoring import PartnerScorer
 
 _DEFAULT_EXCEL = Path(__file__).resolve().parents[2] / "Data_Sources.xlsx"
-_SCENARIO_KEYWORDS: dict[str, list[str]] = {
+_SCENARIO_KEYWORDS: Dict[str, List[str]] = {
     "speocare_t60_supplier": ["tributyrin", "butyr", "butyric"],
     "phytogenic_eimeria_mix": ["saponin", "phytogenic", "eimeria", "plant"],
     "post_weaning_diarrhea_combination": ["formic", "chili", "capsaicin", "organic acid"],
@@ -26,19 +27,19 @@ _SCENARIO_KEYWORDS: dict[str, list[str]] = {
 
 
 @lru_cache(maxsize=1)
-def load_phase1_dataset(excel_path: str | None = None) -> Phase1Dataset:
+def load_phase1_dataset(excel_path: Optional[str] = None) -> Phase1Dataset:
     path = Path(excel_path) if excel_path else _DEFAULT_EXCEL
     pipeline = IngestionPipeline()
     return pipeline.build_dataset_from_excel(path)
 
 
-def scenario_keywords(scenario: ScenarioRequest) -> list[str]:
+def scenario_keywords(scenario: ScenarioRequest) -> List[str]:
     preset = _SCENARIO_KEYWORDS.get(scenario.scenario_id, [])
     from_need = [t for t in scenario.product_need.lower().split() if len(t) > 3]
-    from_specs: list[str] = []
+    from_specs: List[str] = []
     for spec in scenario.specifications:
         from_specs.extend(t for t in spec.lower().split() if len(t) > 3)
-    from_constraints: list[str] = []
+    from_constraints: List[str] = []
     for constraint in scenario.constraints:
         from_constraints.extend(t for t in constraint.lower().split() if len(t) > 3)
     if scenario.target_species:
@@ -49,15 +50,15 @@ def scenario_keywords(scenario: ScenarioRequest) -> list[str]:
     return combined or [scenario.product_need.lower()]
 
 
-def _ingredient_matches(ingredient: CanonicalIngredient, keywords: list[str]) -> bool:
+def _ingredient_matches(ingredient: CanonicalIngredient, keywords: List[str]) -> bool:
     name = ingredient.name.casefold()
     return any(kw in name for kw in keywords)
 
 
 def _company_from_canonical(
     company: CanonicalCompany,
-    ingredient_names: list[str],
-    relationships: list[CertificationRelationship],
+    ingredient_names: List[str],
+    relationships: List[CertificationRelationship],
 ) -> Company:
     certs = sorted(
         {
@@ -66,7 +67,7 @@ def _company_from_canonical(
             if rel.company_id == company.company_id and rel.primary_key
         }
     )
-    evidence: list[Evidence] = []
+    evidence: List[Evidence] = []
     for url in company.certificate_urls[:3]:
         evidence.append(
             Evidence(
@@ -76,7 +77,7 @@ def _company_from_canonical(
                 confidence=0.75,
             )
         )
-    products: list[Product] = []
+    products: List[Product] = []
     if ingredient_names:
         products.append(
             Product(
@@ -107,7 +108,7 @@ def build_company_candidates(
     scenario: ScenarioRequest,
     *,
     limit: int = 150,
-) -> list[Company]:
+) -> List[Company]:
     keywords = scenario_keywords(scenario)
     ingredient_by_id = {i.ingredient_id: i for i in dataset.ingredients}
     matching_ingredient_ids = {
@@ -118,8 +119,8 @@ def build_company_candidates(
     if not matching_ingredient_ids:
         matching_ingredient_ids = set(ingredient_by_id.keys())
 
-    company_ingredients: dict[str, list[str]] = {}
-    company_rels: dict[str, list[CertificationRelationship]] = {}
+    company_ingredients: Dict[str, List[str]] = {}
+    company_rels: Dict[str, List[CertificationRelationship]] = {}
     for rel in dataset.relationships:
         if rel.ingredient_id not in matching_ingredient_ids:
             continue
@@ -128,7 +129,7 @@ def build_company_candidates(
         company_rels.setdefault(rel.company_id, []).append(rel)
 
     company_by_id = {c.company_id: c for c in dataset.companies}
-    candidates: list[Company] = []
+    candidates: List[Company] = []
     for company_id, ing_names in company_ingredients.items():
         company = company_by_id.get(company_id)
         if not company:
@@ -147,7 +148,7 @@ def build_company_candidates(
 
 
 class MarketIndexService:
-    def __init__(self, dataset: Phase1Dataset | None = None) -> None:
+    def __init__(self, dataset: Optional[Phase1Dataset] = None) -> None:
         self.dataset = dataset or load_phase1_dataset()
         self.scorer = PartnerScorer()
 
@@ -156,13 +157,13 @@ class MarketIndexService:
         scenario: ScenarioRequest,
         *,
         top_n: int = 10,
-    ) -> list[PartnerScore]:
+    ) -> List[PartnerScore]:
         candidates = build_company_candidates(self.dataset, scenario)
         scored = [self.scorer.score(scenario, company) for company in candidates]
         scored.sort(key=lambda item: item.score, reverse=True)
         # Deduplicate by company name, keeping the highest-scoring entry
-        seen: set[str] = set()
-        unique: list[PartnerScore] = []
+        seen: Set[str] = set()
+        unique: List[PartnerScore] = []
         for s in scored:
             key = s.company_name.strip().casefold()
             if key not in seen:
