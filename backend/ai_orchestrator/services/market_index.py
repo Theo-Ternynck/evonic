@@ -161,4 +161,12 @@ class MarketIndexService:
         candidates = build_company_candidates(self.dataset, scenario)
         scored = [self.scorer.score(scenario, company) for company in candidates]
         scored.sort(key=lambda item: item.score, reverse=True)
-        return [s for s in scored[:top_n] if s.score > 0]
+        # Deduplicate by company name, keeping the highest-scoring entry
+        seen: set[str] = set()
+        unique: list[PartnerScore] = []
+        for s in scored:
+            key = s.company_name.strip().casefold()
+            if key not in seen:
+                seen.add(key)
+                unique.append(s)
+        return [s for s in unique[:top_n] if s.score > 0]

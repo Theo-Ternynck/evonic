@@ -1,0 +1,47 @@
+Create a regulatory briefing package for a potential partner.
+Goal: brief Evonik's regulatory team WITHOUT contacting the partner first.
+Patrick: "Create a holistic information package to brief experts."
+
+Inputs:
+  company: {company_name} ({company_country})
+  product: {product_name} ({product_spec})
+  hs_code: {hs_code}
+  markets: {target_markets}
+  production_location: {production_location}
+
+Output structure:
+
+1. PRODUCT DOCUMENTS
+   For each: provide URL if found, else "NOT FOUND — action required"
+   SDS (Safety Data Sheet), TDS (Technical Data Sheet),
+   Product brochure, Certificate of Analysis, Label images
+
+2. HS CODE + TARIFF TABLE
+   Columns: Market | MFN Rate | Preferential Rate | Trade Agreement | Notes
+   Rows: EU, USA, India, South Africa
+
+3. REGISTRATION STATUS
+   EU: ec.europa.eu/food/food-feed-portal/screen/feed-additives/search
+   USA: hfpappexternal.fda.gov (FoodSubstances + SCOGS)
+   China: MARA — reference USDA GAIN CH2025-0001
+   India: FSSAI fssai.gov.in
+   South Africa: DALRRD — flag for specialist review
+   For each: REGISTERED | NOT LISTED | NEEDS VERIFICATION
+   If not registered in key market: "Estimated timeline: 3-5 years"
+
+4. CERTIFICATION STATUS
+   FAMIQS (type: production/trading), GMP+, ISO 9001, Halal/Kosher
+
+5. OPEN QUESTIONS — tag each:
+   [BLOCKER] resolve before any discussion
+   [HIGH] resolve before due diligence
+   [MEDIUM] resolve before contract
+   [LOW] resolve before launch
+
+6. READINESS: GREEN | AMBER | RED
+   GREEN: registered all markets, no blockers
+   AMBER: gaps in some markets, parallel workstream needed
+   RED: major gaps, 3-5 year timeline, needs executive discussion
+
+7. FIRST CONTACT TALKING POINTS (when regulatory clears)
+   What to ask about: specs, capacity, IP ownership, existing partners, exclusivity

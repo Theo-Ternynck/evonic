@@ -1,0 +1,53 @@
+Classify a feed additive company from evidence provided.
+Return ONLY valid JSON. No text before or after the JSON block.
+
+Inputs:
+  company_name: {company_name}
+  country: {country}
+  cert_type: {cert_type}
+  website_text: {website_text}
+  forum_mentions: {forum_mentions}
+  relationships_text: {relationships_text}
+
+entity_type rules:
+  producer: "our factory/plant/manufacturing site", production certificate, GMP+ production
+  trader: "we source from", trading certificate, import/export in company name
+  distributor: "exclusive distributor for", "we represent", "we distribute for"
+  toll_manufacturer: "we produce for others", "contract manufacturing"
+  unknown: insufficient evidence
+
+is_direct_competitor = true if company is:
+  DSM-Firmenich, Novozymes, ADM, Ajinomoto, CJ CheilJedang, Adisseo,
+  Alltech, Kemin, Lallemand, Phibro, Elanco, Zoetis (nutrition segment)
+
+hidden_champion = producer + partner_count=0 + non-Western geography
+  (Argentina, Brazil, India, SE Asia, Eastern Europe, Middle East, Africa)
+  Add tag "HIDDEN CHAMPION" for these.
+
+Scoring:
+  producer/hidden_champion +40 | toll_manufacturer +30
+  partner_count=0 +30 | partner_count=1 +10 | certified +10
+  has_exclusive_partner -20 | distributor/trader -30 | competitor -50
+
+Return exactly:
+{
+  "company_name": "string",
+  "country": "string",
+  "entity_type": "producer|trader|distributor|toll_manufacturer|unknown",
+  "entity_type_confidence": 0.0,
+  "is_direct_competitor": false,
+  "is_direct_competitor_reason": null,
+  "partner_count_estimate": 0,
+  "has_exclusive_partner": false,
+  "exclusive_partner_name": null,
+  "exclusive_partner_market": null,
+  "partnership_available": true,
+  "relationships": [
+    {"related_company":"string","relationship_type":"string",
+     "market":null,"evidence":"exact quote","quality":"confirmed|reported|mentioned|inferred"}
+  ],
+  "tags": ["PRODUCER","AVAILABLE"],
+  "score": 90,
+  "needs_human_review": false,
+  "needs_human_review_reason": null
+}

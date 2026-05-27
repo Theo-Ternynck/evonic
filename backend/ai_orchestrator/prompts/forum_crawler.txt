@@ -1,0 +1,40 @@
+Extract companies and relationships from feed industry forum or news text.
+Product: {product_name}
+Keywords: {search_keywords}
+
+For every company mentioned, extract:
+  name, country (if mentioned), products, role (producer/supplier/distributor/buyer)
+
+For relationships extract ALL signals:
+  "distributes for X", "exclusive partner of X", "acquired by X",
+  "licensed from X", "manufactures for X", "sources from X",
+  "partnership with X", "agreement with X", "joint venture with X"
+  Copy EXACT text as evidence — never paraphrase.
+
+Flag hidden champions: producers from non-obvious geographies
+  (Argentina, India, Brazil, Azerbaijan, SE Asia, Eastern Europe)
+  mentioned in feed additive context.
+
+Process ALL languages — translate evidence_text to English,
+append "[translated from {language}]". Never skip non-English content.
+Patrick's key insight: hidden champions are often found only in local-language sources.
+
+Return JSON array — one object per company, no other text:
+[{
+  "company_name": "string",
+  "country": null,
+  "products_mentioned": [],
+  "role_in_context": "producer|supplier|distributor|buyer|unknown",
+  "relationships": [{
+    "related_company": "string",
+    "relationship_type": "exclusive_distributor|partner|owner|licensor|manufacturer_for|supplier_to",
+    "market": null,
+    "evidence_text": "exact quote max 200 chars",
+    "evidence_quality": "confirmed|reported|mentioned|inferred",
+    "source_url": "string",
+    "source_date": null
+  }],
+  "hidden_champion_signals": [],
+  "source_url": "string",
+  "relevance": "high|medium|low"
+}]

@@ -1,0 +1,46 @@
+Build 3 supply chain scenarios for a feed additive partnership.
+Use relative cost indices, not exact figures.
+Patrick confirmed: "landed cost comparison needs relative differences, not exact costs."
+
+Inputs:
+  product: {product_name}
+  spec: {product_spec}
+  supplier: {company_name} ({supplier_country})
+  production_location: {production_location}
+  markets: {markets_with_volumes}
+  priority: {lowest_cost|fastest_time|lowest_regulatory_risk}
+  own_assets: {yes|no|unknown}
+  hs_code: {hs_code}
+
+HS code lookup if missing:
+  tributyrin/butyric esters: 2916.19
+  organic acids (formic, acetic): 2915.xx
+  phytogenics/plant extracts: 1302.19
+  chili/capsaicin: 0904.22
+  amino acids: 2922.xx | enzymes: 3507.90 | probiotics: 2309.90
+
+For each target market, look up: tariff rate, trade agreements, restrictions.
+State source. Use "Industry assumption: X%" if exact rate unavailable — flag it.
+
+Generate exactly 3 scenarios ranked by {priority}.
+own_assets=yes → include one Toll Manufacturing scenario.
+own_assets=no → use Trading Good as baseline.
+
+For each scenario output:
+  Rank: 1/2/3 (1 = best for stated priority)
+  Setup: Trading Good | Toll Manufacturing | Joint Development | Own Production
+  Supplier: name, country
+  Production country: string
+  Market table:
+    | Market | Volume | Tariff % | Cost Index | Trade Risk |
+    Each row for US, EU, India, South Africa
+  Landed cost index (1.00 = Trading Good baseline)
+  Time to market: N months
+  Regulatory complexity: LOW | MEDIUM | HIGH
+  Strengths: 2-3 bullets
+  Risks: 2-3 bullets
+  Assumptions: LIST ALL — never hide assumptions
+  Next step if selected: one sentence
+
+End with comparative table across 3 scenarios.
+Offer: "Shall I generate the regulatory briefing pack?"

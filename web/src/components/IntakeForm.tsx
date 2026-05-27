@@ -38,10 +38,13 @@ function fromChallenge(c: Challenge): IntakeValues {
 
 export function IntakeForm({ challenges, submitting, onSubmit }: Props) {
   const [values, setValues] = useState<IntakeValues>(emptyValues);
+  const [selectedTemplate, setSelectedTemplate] = useState("");
 
   const applyTemplate = (id: string) => {
+    setSelectedTemplate(id);
     const c = challenges.find((x) => x.id === id);
     if (c) setValues(fromChallenge(c));
+    else setValues(emptyValues);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -66,8 +69,8 @@ export function IntakeForm({ challenges, submitting, onSubmit }: Props) {
             </label>
             <select
               className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
-              defaultValue=""
-              onChange={(e) => e.target.value && applyTemplate(e.target.value)}
+              value={selectedTemplate}
+              onChange={(e) => applyTemplate(e.target.value)}
             >
               <option value="">— Select template —</option>
               {challenges.map((c) => (
