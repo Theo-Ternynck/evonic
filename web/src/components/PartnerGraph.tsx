@@ -206,12 +206,13 @@ export default function PartnerGraph({ data, onNodeClick, activeFilter }: Partne
     // Node label below
     node
       .append('text')
-      .attr('dy', d => nodeRadius(d.partner_count) + 13)
+      .attr('dy', d => nodeRadius(d.partner_count) + 16)
       .attr('text-anchor', 'middle')
-      .attr('font-size', 10)
-      .attr('fill', '#94a3b8')
+      .attr('font-size', 12)
+      .attr('font-weight', 600)
+      .attr('fill', '#cbd5e1')
       .attr('pointer-events', 'none')
-      .text(d => (d.label.length > 16 ? d.label.slice(0, 13) + '…' : d.label))
+      .text(d => (d.label.length > 24 ? d.label.slice(0, 21) + '…' : d.label))
 
     // Tick
     simulation.on('tick', () => {

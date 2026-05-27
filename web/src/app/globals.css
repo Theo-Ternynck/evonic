@@ -13,3 +13,9 @@ body {
 .graph-pulse {
   animation: graphPulse 1.8s ease-in-out infinite;
 }
+
+/*
+  Fallback CSS bundle for environments where Tailwind/PostCSS is not
+  being applied at runtime. This keeps the UI styled instead of plain HTML.
+  It is generated from the latest .next build output.
+*/

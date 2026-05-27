@@ -45,6 +45,7 @@ interface CompanyResult {
   source_url?: string
   products?: string[]
   relationships?: { related_company?: string; relationship_type?: string }[]
+  production_location?: string
 }
 
 interface ChatResponse {
@@ -55,6 +56,17 @@ interface ChatResponse {
   intel: CompanyResult[]
   scenarios: null
   phase: string
+  execution_report?: {
+    real_search_executed: boolean
+    seed_source_count: number
+    sources_crawled: number
+    forum_companies_found: number
+    search_sources_used: string[]
+    total_found: number
+    open_for_partnership: number
+    candidate_count: number
+    intel_count: number
+  }
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -86,6 +98,29 @@ const GREETING: Message = {
     "You can also click one of the demo challenges below to get started.",
   timestamp: Date.now(),
 }
+
+const SEARCH_STEPS = [
+  {
+    title: 'Parsing request',
+    detail: 'Extracting product specs, quality constraints, and target markets.',
+  },
+  {
+    title: 'Scanning forums',
+    detail: 'Checking industry discussions for supplier mentions and relationship clues.',
+  },
+  {
+    title: 'Matching producers',
+    detail: 'Cross-checking potential suppliers against certification evidence.',
+  },
+  {
+    title: 'Classifying entities',
+    detail: 'Separating producers from distributors, traders, and competitors.',
+  },
+  {
+    title: 'Ranking shortlist',
+    detail: 'Scoring fit, risk, and preparing graph-ready candidate output.',
+  },
+]
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -138,6 +173,17 @@ export default function HomePage() {
   const [intel, setIntel] = useState<CompanyResult[]>([])
   const [graphFilter, setGraphFilter] = useState<'all' | 'producers' | 'available'>('all')
   const [intelOpen, setIntelOpen] = useState(false)
+  const [progressStep, setProgressStep] = useState(0)
+  const [elapsedSeconds, setElapsedSeconds] = useState(0)
+  const [activeQuery, setActiveQuery] = useState('')
+  const [showProgressPanel, setShowProgressPanel] = useState(false)
+  const [progressStatus, setProgressStatus] = useState<'idle' | 'running' | 'done' | 'error'>(
+    'idle',
+  )
+  const [lastPhase, setLastPhase] = useState('intake')
+  const [executionReport, setExecutionReport] = useState<ChatResponse['execution_report'] | null>(
+    null,
+  )
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -154,19 +200,44 @@ export default function HomePage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, isLoading])
 
+  useEffect(() => {
+    if (!isLoading) return
+
+    const startedAt = Date.now()
+    setElapsedSeconds(0)
+
+    const elapsedTimer = window.setInterval(() => {
+      setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000))
+    }, 1000)
+
+    const stepTimer = window.setInterval(() => {
+      setProgressStep(prev => Math.min(prev + 1, SEARCH_STEPS.length - 1))
+    }, 1700)
+
+    return () => {
+      window.clearInterval(elapsedTimer)
+      window.clearInterval(stepTimer)
+    }
+  }, [isLoading])
+
   const sendMessage = async (text: string) => {
     if (!text.trim() || isLoading) return
 
+    const trimmed = text.trim()
     const userMsg: Message = { role: 'user', content: text, timestamp: Date.now() }
     setMessages(prev => [...prev, userMsg])
     setInput('')
     setIsLoading(true)
+    setProgressStep(0)
+    setActiveQuery(trimmed)
+    setShowProgressPanel(true)
+    setProgressStatus('running')
 
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, session_id: sessionId }),
+        body: JSON.stringify({ message: trimmed, session_id: sessionId }),
       })
       const data: ChatResponse = await res.json()
 
@@ -174,18 +245,24 @@ export default function HomePage() {
         ...prev,
         { role: 'assistant', content: data.response, timestamp: Date.now() },
       ])
+      if (data.phase) setLastPhase(data.phase)
 
       if (data.graph_data && data.graph_data.nodes.length > 0) {
         setGraphData(data.graph_data)
       }
       if (data.candidates?.length) setCandidates(data.candidates)
       if (data.intel?.length) setIntel(data.intel)
+      setExecutionReport(data.execution_report ?? null)
+      setProgressStep(SEARCH_STEPS.length - 1)
+      setProgressStatus('done')
     } catch {
+      setLastPhase('error')
+      setProgressStatus('error')
       setMessages(prev => [
         ...prev,
         {
           role: 'assistant',
-          content: 'Connection error — check the backend is running on port 8002.',
+          content: 'Connection error — check the backend is running on port 8000.',
           timestamp: Date.now(),
         },
       ])
@@ -209,6 +286,9 @@ export default function HomePage() {
   }
 
   const hasResults = candidates.length > 0 || intel.length > 0
+  const rankedCompanies = [...candidates, ...intel]
+    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+    .map((company, idx) => ({ ...company, rank: idx + 1 }))
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-950 text-slate-100">
@@ -278,6 +358,53 @@ export default function HomePage() {
 
       {/* ── RIGHT: Graph + Results Panel ─────────────────────────────────── */}
       <div className="flex w-1/2 flex-col overflow-hidden">
+        {/* Compact top progress */}
+        {showProgressPanel && (
+          <div className="flex-shrink-0 border-b border-slate-800 bg-slate-900/70 px-5 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <p className="truncate text-xs font-semibold uppercase tracking-wide text-evonik-teal">
+                {progressStatus === 'running'
+                  ? `Searching: ${SEARCH_STEPS[progressStep]?.title ?? 'Working'}`
+                  : progressStatus === 'done'
+                    ? 'Search completed'
+                    : progressStatus === 'error'
+                      ? 'Search failed'
+                      : 'Search idle'}
+              </p>
+              <p className="text-xs text-slate-400">
+                {progressStatus === 'running'
+                  ? `${elapsedSeconds}s`
+                  : progressStatus === 'done'
+                    ? 'done'
+                    : progressStatus === 'error'
+                      ? 'failed'
+                      : 'idle'}
+              </p>
+            </div>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  progressStatus === 'error' ? 'bg-amber-500' : 'bg-evonik-teal'
+                }`}
+                style={{
+                  width: `${
+                    progressStatus === 'error'
+                      ? Math.max(((progressStep + 1) / SEARCH_STEPS.length) * 100, 35)
+                      : ((progressStep + 1) / SEARCH_STEPS.length) * 100
+                  }%`,
+                }}
+              />
+            </div>
+            {executionReport && (
+              <p className="mt-2 text-[11px] text-slate-400">
+                Crawled: {executionReport.sources_crawled} · Forum hits:{' '}
+                {executionReport.forum_companies_found} · Candidates:{' '}
+                {executionReport.candidate_count}
+              </p>
+            )}
+          </div>
+        )}
+
         {/* Graph header + filters */}
         <div className="flex-shrink-0 border-b border-slate-800 px-5 py-3">
           <div className="flex items-center justify-between">
@@ -306,6 +433,11 @@ export default function HomePage() {
               ))}
             </div>
           </div>
+          {!isLoading && (
+            <p className="mt-2 text-[11px] uppercase tracking-wide text-slate-600">
+              Latest phase: <span className="text-slate-400">{lastPhase}</span>
+            </p>
+          )}
         </div>
 
         {/* Graph */}
@@ -327,7 +459,62 @@ export default function HomePage() {
             </div>
           )}
 
-          {candidates.length > 0 && (
+          {rankedCompanies.length > 0 && (
+            <section className="mb-6">
+              <div className="mb-3 flex items-center gap-2">
+                <div className="h-2 w-2 rounded-full bg-evonik-purple" />
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  Ranked Company Summary
+                </h2>
+                <span className="rounded-full bg-evonik-purple/20 px-2 py-0.5 text-xs text-evonik-purple">
+                  {rankedCompanies.length}
+                </span>
+              </div>
+              <div className="overflow-hidden rounded-xl border border-slate-800">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-900/90 text-xs uppercase tracking-wide text-slate-400">
+                    <tr>
+                      <th className="px-3 py-2">Rank</th>
+                      <th className="px-3 py-2">Company</th>
+                      <th className="px-3 py-2">Country</th>
+                      <th className="px-3 py-2">Score</th>
+                      <th className="px-3 py-2">Type</th>
+                      <th className="px-3 py-2">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rankedCompanies.map((c) => (
+                      <tr
+                        key={`${c.company}-${c.rank}`}
+                        className="border-t border-slate-800 bg-slate-900/40 hover:bg-slate-800/50"
+                      >
+                        <td className="px-3 py-2 text-slate-400">{c.rank}</td>
+                        <td className="px-3 py-2 font-medium text-slate-200">{c.company}</td>
+                        <td className="px-3 py-2 text-slate-300">{c.country || "-"}</td>
+                        <td className="px-3 py-2 text-evonik-teal">{c.score ?? 0}</td>
+                        <td className="px-3 py-2 text-slate-300">
+                          {c.entity_type || "unknown"}
+                        </td>
+                        <td className="px-3 py-2">
+                          {c.is_open ? (
+                            <span className="rounded bg-emerald-900/60 px-2 py-0.5 text-xs text-emerald-300">
+                              open
+                            </span>
+                          ) : (
+                            <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-400">
+                              review
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          {false && candidates.length > 0 && (
             <section className="mb-6">
               <div className="mb-3 flex items-center gap-2">
                 <div className="h-2 w-2 rounded-full bg-evonik-teal" />
@@ -355,7 +542,7 @@ export default function HomePage() {
             </section>
           )}
 
-          {intel.length > 0 && (
+          {false && intel.length > 0 && (
             <section>
               <button
                 type="button"

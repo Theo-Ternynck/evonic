@@ -63,16 +63,84 @@ def _get_client():
     return OpenAI(api_key=api_key)
 
 
+def _candidate_api_keys() -> list[str]:
+    """
+    Return OpenAI API keys in priority order, de-duplicated.
+    """
+    settings = get_settings()
+    keys: list[str] = []
+    for key in (settings.openai_api_key, settings.openai_api_key_backup):
+        if not key:
+            continue
+        clean = key.strip()
+        if clean and clean not in keys:
+            keys.append(clean)
+    return keys
+
+
+def _create_completion_with_key_fallback(
+    *,
+    model: str,
+    messages: list[dict],
+    max_tokens: int,
+    temperature: float,
+):
+    """
+    Call OpenAI chat completions and retry with backup key on auth failure.
+    """
+    try:
+        from openai import OpenAI
+    except ImportError as exc:
+        raise RuntimeError("openai not installed. Run: pip install openai") from exc
+
+    keys = _candidate_api_keys()
+    if not keys:
+        raise RuntimeError(
+            "OPENAI_API_KEY not set. "
+            "Add it to backend/.env or export OPENAI_API_KEY=sk-..."
+        )
+
+    last_exc: Exception | None = None
+    for idx, key in enumerate(keys):
+        try:
+            client = OpenAI(api_key=key)
+            return client.chat.completions.create(
+                model=model,
+                messages=messages,
+                max_tokens=max_tokens,
+                temperature=temperature,
+            )
+        except Exception as exc:
+            status_code = getattr(exc, "status_code", None)
+            err_code = getattr(exc, "code", None)
+            is_auth_error = (
+                exc.__class__.__name__ == "AuthenticationError"
+                or status_code == 401
+                or err_code == "invalid_api_key"
+            )
+            has_next_key = idx < len(keys) - 1
+            if is_auth_error and has_next_key:
+                logger.warning(
+                    "OpenAI auth failed for primary key, retrying with backup key."
+                )
+                last_exc = exc
+                continue
+            raise
+
+    if last_exc:
+        raise last_exc
+    raise RuntimeError("OpenAI request failed and no usable API key remained.")
+
+
 def _call_openai(prompt: str, system: str = "", max_tokens: int = 1000) -> str:
     """Synchronous OpenAI call. Returns raw response text."""
-    client = _get_client()
     model = get_settings().openai_model
     messages = []
     if system:
         messages.append({"role": "system", "content": system})
     messages.append({"role": "user", "content": prompt})
 
-    response = client.chat.completions.create(
+    response = _create_completion_with_key_fallback(
         model=model,
         messages=messages,
         max_tokens=max_tokens,
@@ -278,14 +346,13 @@ def chat_with_agent(
         except FileNotFoundError:
             system_prompt = "You are a partner discovery assistant for Evonik."
 
-    client = _get_client()
     model = get_settings().openai_model
 
     messages = [{"role": "system", "content": system_prompt}]
     messages.extend(history)
     messages.append({"role": "user", "content": message})
 
-    response = client.chat.completions.create(
+    response = _create_completion_with_key_fallback(
         model=model,
         messages=messages,
         max_tokens=2000,

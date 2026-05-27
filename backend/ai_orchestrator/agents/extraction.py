@@ -2,7 +2,7 @@ import logging
 
 from ai_orchestrator.agents.base import AgentContext, BaseAgent
 from ai_orchestrator.classify import calculate_score, classify_company
-from ai_orchestrator.domain import AgentResult, ScenarioRequest
+from ai_orchestrator.domain import AgentResult, Company, ScenarioRequest
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +21,19 @@ class ExtractionNormalizationAgent(BaseAgent):
                 next_actions=["Implement HTML, PDF, and spreadsheet extraction adapters."],
             )
 
-        companies = list(dataset.companies) if dataset.companies else []
+        # dataset.companies may contain CanonicalCompany records (no score/tags fields).
+        # Convert to runtime Company objects before enrichment/classification.
+        canonical_companies = list(dataset.companies) if dataset.companies else []
+        companies: list[Company] = []
+        for company in canonical_companies:
+            companies.append(
+                Company(
+                    name=getattr(company, "name", "UNKNOWN"),
+                    country=getattr(company, "country", None),
+                    city=getattr(company, "city", None),
+                    certifications=getattr(company, "certificate_keys", []) or [],
+                )
+            )
 
         classified_companies = []
         classify_attempted = 0
@@ -38,9 +50,8 @@ class ExtractionNormalizationAgent(BaseAgent):
                 classified_companies.append(company)
                 classify_failed += 1
 
-        # Write classified companies back so downstream agents can use them
-        if classified_companies:
-            dataset.companies = classified_companies
+        # Do not overwrite dataset.companies: downstream services (market_index)
+        # expect CanonicalCompany records with company_id.
 
         return self.result(
             status="completed",

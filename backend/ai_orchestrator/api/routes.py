@@ -5,7 +5,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import yaml
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from ai_orchestrator.agents.base import AgentContext
@@ -90,6 +90,13 @@ class ChatRequest(BaseModel):
     session_id: str = "default"
 
 
+def _step_result(agent_results: list[dict], agent_name: str) -> dict:
+    for step in agent_results:
+        if step.get("agent_name") == agent_name:
+            return step.get("result", {}) or {}
+    return {}
+
+
 @router.post("/chat")
 async def chat(request: ChatRequest) -> dict:
     session_id = request.session_id
@@ -101,15 +108,97 @@ async def chat(request: ChatRequest) -> dict:
     history: list = _sessions[session_id]["messages"]
 
     # chat_with_agent is synchronous; fine for MVP (short sessions)
-    response_text = chat_with_agent(
-        message=message,
-        history=history,
-        system_prompt=system_prompt,
-    )
+    try:
+        response_text = chat_with_agent(
+            message=message,
+            history=history,
+            system_prompt=system_prompt,
+        )
+    except Exception as exc:
+        status_code = getattr(exc, "status_code", None)
+        err_code = getattr(exc, "code", None)
+        is_auth_error = (
+            exc.__class__.__name__ == "AuthenticationError"
+            or status_code == 401
+            or err_code == "invalid_api_key"
+        )
+        if is_auth_error:
+            raise HTTPException(
+                status_code=502,
+                detail=(
+                    "OpenAI authentication failed. "
+                    "Check OPENAI_API_KEY / OPENAI_API_KEY_BACKUP in backend/.env."
+                ),
+            ) from exc
+        raise HTTPException(
+            status_code=500,
+            detail=f"Chat pipeline failed: {exc}",
+        ) from exc
 
     # Persist the exchange
     history.append({"role": "user", "content": message})
     history.append({"role": "assistant", "content": response_text})
+
+    # Run real backend search pipeline and return execution evidence.
+    # Never crash /v1/chat if orchestration fails.
+    matching_result: dict = {}
+    execution_report = {
+        "real_search_executed": False,
+        "seed_source_count": 0,
+        "sources_crawled": 0,
+        "forum_companies_found": 0,
+        "search_sources_used": [],
+        "total_found": 0,
+        "open_for_partnership": 0,
+        "candidate_count": 0,
+        "intel_count": 0,
+        "error": None,
+    }
+    try:
+        scenario = ScenarioRequest(
+            scenario_id=f"chat_{int(time.time())}",
+            title=f"Chat search: {message[:48]}",
+            product_need=message,
+            specifications=[],
+            constraints=[],
+        )
+        orchestrator = SupervisorOrchestrator()
+        orchestrator_result = await orchestrator.run(scenario, AgentContext())
+        agent_results = orchestrator_result.result.get("agent_results", [])
+        source_result = _step_result(agent_results, "source_discovery")
+        matching_result = _step_result(agent_results, "partner_matching")
+        execution_report = {
+            "real_search_executed": True,
+            "seed_source_count": source_result.get("seed_source_count", 0),
+            "sources_crawled": source_result.get("sources_crawled", 0),
+            "forum_companies_found": source_result.get("forum_companies_found", 0),
+            "search_sources_used": matching_result.get("search_sources_used", []),
+            "total_found": matching_result.get("total_found", 0),
+            "open_for_partnership": matching_result.get("open_for_partnership", 0),
+            "candidate_count": len(matching_result.get("candidates", [])),
+            "intel_count": len(matching_result.get("intel", [])),
+            "error": None,
+        }
+    except Exception as exc:
+        execution_report["error"] = str(exc)
+
+    # Attach objective execution status so the UI/chat cannot imply work that
+    # did not actually happen.
+    if execution_report["real_search_executed"]:
+        response_text = (
+            f"{response_text}\n\n"
+            f"[Execution summary] "
+            f"sources_crawled={execution_report['sources_crawled']}, "
+            f"forum_companies_found={execution_report['forum_companies_found']}, "
+            f"candidates={execution_report['candidate_count']}, "
+            f"intel={execution_report['intel_count']}, "
+            f"open_for_partnership={execution_report['open_for_partnership']}."
+        )
+    else:
+        response_text = (
+            f"{response_text}\n\n"
+            f"[Execution summary] search pipeline failed: {execution_report['error']}"
+        )
 
     # Extract <GRAPH_DATA> block if present
     graph_data = None
@@ -137,11 +226,12 @@ async def chat(request: ChatRequest) -> dict:
     return {
         "response": response_text,
         "session_id": session_id,
-        "graph_data": graph_data,
-        "candidates": _sessions[session_id].get("candidates", []),
-        "intel": _sessions[session_id].get("intel", []),
+        "graph_data": graph_data or matching_result.get("graph_data"),
+        "candidates": matching_result.get("candidates", []),
+        "intel": matching_result.get("intel", []),
         "scenarios": None,
         "phase": phase,
+        "execution_report": execution_report,
     }
 
 

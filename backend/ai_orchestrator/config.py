@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     crawler_rate_limit_per_domain: int = 1
 
     openai_api_key: str | None = Field(default=None, repr=False)
+    openai_api_key_backup: str | None = Field(default=None, repr=False)
     openai_model: str = "gpt-4o"
     anthropic_api_key: str | None = Field(default=None, repr=False)
     anthropic_model: str = "claude-sonnet-4-20250514"
@@ -49,4 +50,7 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    settings = Settings()
+    if not settings.openai_api_key and settings.openai_api_key_backup:
+        settings.openai_api_key = settings.openai_api_key_backup
+    return settings

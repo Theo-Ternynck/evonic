@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 API_PORT="${API_PORT:-8000}"
 WEB_PORT="${WEB_PORT:-3000}"
+WEB_MODE="${WEB_MODE:-prod}"
 VENV="$ROOT/backend/.venv"
 VENV_MARKER="$VENV/.evonic-venv-ready"
 
@@ -145,12 +146,28 @@ trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
 
 sleep 2
 
-# Avoid stale webpack cache (500: __webpack_modules__ is not a function)
-rm -rf "$ROOT/web/.next"
+# Optional cache clean. Disabled by default to avoid deleting .next while
+# another Next.js process is still running (can cause ENOENT manifest errors).
+if [[ "${CLEAN_WEB_CACHE:-false}" == "true" ]]; then
+  echo "==> Cleaning web build cache (.next)..."
+  rm -rf "$ROOT/web/.next"
+fi
 
 (
   cd "$ROOT/web"
-  exec npm run dev -- --port "$WEB_PORT"
+  if [[ "$WEB_MODE" == "dev" ]]; then
+    echo "==> Starting web in dev mode..."
+    exec npm run dev -- --port "$WEB_PORT" --hostname 0.0.0.0
+  else
+    echo "==> Building web for production..."
+    npm run build >/tmp/evonic_web_build.log 2>&1 || {
+      echo "ERROR: web build failed. See /tmp/evonic_web_build.log"
+      cat /tmp/evonic_web_build.log
+      exit 1
+    }
+    echo "==> Starting web in production mode..."
+    exec npm run start -- --port "$WEB_PORT" --hostname 0.0.0.0
+  fi
 ) &
 
 wait

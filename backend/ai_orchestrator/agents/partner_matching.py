@@ -1,4 +1,5 @@
 import logging
+from collections import defaultdict
 
 from ai_orchestrator.agents.base import AgentContext, BaseAgent
 from ai_orchestrator.classify import build_graph_data
@@ -19,7 +20,17 @@ class PartnerMatchingAgent(BaseAgent):
 
         # Get FAMIQS company objects for graph/candidate building
         dataset = context.get("phase1_dataset")
-        famiqs_companies: list[Company] = list(dataset.companies) if dataset else []
+        famiqs_companies: list[Company] = []
+        if dataset:
+            # dataset.companies are CanonicalCompany records (no score/tags fields).
+            # Convert them into runtime Company objects before ranking/graph logic.
+            for cc in dataset.companies:
+                c = Company(name=cc.name, country=cc.country or "")
+                c.city = cc.city
+                c.source = "famiqs"
+                c.tags = ["FAMIQS"]
+                c.score = 0
+                famiqs_companies.append(c)
 
         # Merge forum companies from source_discovery into the working set
         forum_company_dicts: list[dict] = (
@@ -88,6 +99,41 @@ class PartnerMatchingAgent(BaseAgent):
                 existing_names.add(s["name"].lower())
 
         # Sort all by score descending — never filter, always tag and rank
+        # Apply shortlist scores/rationales back onto company entities.
+        shortlist_by_name = {s.company_name.casefold(): s for s in shortlist}
+        for c in companies:
+            key = c.name.casefold()
+            if key in shortlist_by_name:
+                s = shortlist_by_name[key]
+                c.score = int(round(s.score * 100))
+                if s.rationale:
+                    c.tags = list(dict.fromkeys(c.tags + s.rationale[:2]))
+                if not c.evidence and s.evidence:
+                    c.evidence = s.evidence
+
+        # If no explicit relationships are available, synthesize lightweight
+        # country-cluster edges so the network is not visually disconnected.
+        if not any(getattr(c, "relationships", []) for c in companies):
+            by_country: dict[str, list[Company]] = defaultdict(list)
+            for c in companies:
+                country_key = (c.country or "").strip()
+                if country_key:
+                    by_country[country_key].append(c)
+            for country, members in by_country.items():
+                # Limit to top members per country to avoid dense clutter.
+                members_sorted = sorted(members, key=lambda item: item.score, reverse=True)[:6]
+                for i in range(len(members_sorted) - 1):
+                    a = members_sorted[i]
+                    b = members_sorted[i + 1]
+                    a.relationships.append(
+                        {
+                            "related_company": b.name,
+                            "relationship_type": "same_country_cluster",
+                            "evidence": f"Both companies operate in {country}",
+                            "quality": "derived",
+                        }
+                    )
+
         all_companies_sorted = sorted(companies, key=lambda c: c.score, reverse=True)
 
         candidates = [c for c in all_companies_sorted if c.score > 20]
