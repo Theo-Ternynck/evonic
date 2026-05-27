@@ -1,0 +1,714 @@
+{
+  "id": "evonicAgentOrientedV2",
+  "name": "Evonic - Agent Oriented Orchestration",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Input\nManual demo trigger for now.\n\nLater this can become a webhook from the Evonic web app form.",
+        "height": 260,
+        "width": 420,
+        "color": 5
+      },
+      "id": "note-input",
+      "name": "Input Block",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1180,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Runtime + Source Registry\nTechnical checks grouped together.\n\nThese are not business agents, but they prove that the backend and Data_Sources.xlsx index are reachable.",
+        "height": 260,
+        "width": 520,
+        "color": 4
+      },
+      "id": "note-runtime",
+      "name": "Runtime Source Registry Block",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Source Selection Agent\nCurrent: placeholder logic in n8n selects source groups from the request + Phase 1 stats.\n\nUses today:\n- Data_Sources.xlsx / FAMIQS-Export\n- Data_Sources.xlsx / News sites registry\n- priority feed media sources when relevant\n\nFuture backend: /v1/agents/source-selection",
+        "height": 220,
+        "width": 300,
+        "color": 6
+      },
+      "id": "note-source-selection",
+      "name": "Source Selection Block",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -180,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Temporary Backend Bridge\nCurrent backend exposes one endpoint that runs the whole internal pipeline.\n\nLater this node is replaced by separate HTTP calls per agent.",
+        "height": 300,
+        "width": 300,
+        "color": 3
+      },
+      "id": "note-bridge",
+      "name": "Backend Bridge Block",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        140,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Scraping Agent\nCurrent: exposes whatever the backend source_discovery step returns.\n\nToday this means partial live scraping through forum_crawler.py over hardcoded feed media sources, not full Excel-driven crawling yet.\n\nOutput target: scraped_supplier_evidence_current_run.\n\nFuture backend: /v1/agents/scrape",
+        "height": 300,
+        "width": 300,
+        "color": 6
+      },
+      "id": "note-scraping",
+      "name": "Scraping Block",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        460,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Extraction Agent\nCurrent: exposes extraction_normalization output and Phase 1 structured counts.\n\nToday the durable structured data mostly comes from FAMIQS Excel parsing. Live scraped text extraction is partial.\n\nOutput target: companies, products/ingredients, certifications, evidence snippets.\n\nFuture backend: /v1/agents/extract",
+        "height": 300,
+        "width": 300,
+        "color": 6
+      },
+      "id": "note-extraction",
+      "name": "Extraction Block",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        780,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Resolution Agent\nCurrent: exposes entity_resolution summary from the combined backend pipeline.\n\nToday this mostly represents normalized company/ingredient/certification relationships from Phase 1.\n\nFuture target: dedupe scraped + certified entities into one market graph.\n\nFuture backend: /v1/agents/resolve",
+        "height": 300,
+        "width": 300,
+        "color": 6
+      },
+      "id": "note-resolution",
+      "name": "Resolution Block",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Matching Agent\nCurrent: exposes partner_matching output.\n\nToday this can include FAMIQS shortlist, candidates/intel, graph data, and any forum companies the current backend found.\n\nFuture target: query the resolved market graph and rank partners with evidence.\n\nFuture backend: /v1/agents/match",
+        "height": 300,
+        "width": 300,
+        "color": 6
+      },
+      "id": "note-matching",
+      "name": "Matching Block",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1420,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Scenario / Landed Cost Agent\nCurrent: exposes backend scenario_landed_cost output.\n\nToday it returns scenario options and asks for production_location when landed-cost assumptions would otherwise be weak.\n\nFuture target: compare trade-good, toll-manufacturing, joint-development, and own-production options with auditable assumptions.\n\nFuture backend: /v1/agents/scenario-landed-cost",
+        "height": 300,
+        "width": 300,
+        "color": 6
+      },
+      "id": "note-scenario-landed-cost",
+      "name": "Scenario Landed Cost Block",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1740,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Regulatory Briefing Agent\nCurrent: exposes backend regulatory_briefing output.\n\nToday it lists required SDS/TDS/label/registration evidence, core EU/US/CN checks, and open expert questions.\n\nFuture target: collect documents and cite registration status per market.\n\nFuture backend: /v1/agents/regulatory-briefing",
+        "height": 300,
+        "width": 300,
+        "color": 6
+      },
+      "id": "note-regulatory-briefing",
+      "name": "Regulatory Briefing Block",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2060,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## QA Agent\nCurrent: exposes backend evidence_qa and adds a small n8n review gate.\n\nNow checks partner evidence, scenario readiness, regulatory package status, and whether live scraped/forum records were found.\n\nFuture target: block unsupported recommendations and require source citations.\n\nFuture backend: /v1/agents/evidence-qa",
+        "height": 300,
+        "width": 300,
+        "color": 6
+      },
+      "id": "note-qa",
+      "name": "QA Block",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2380,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Product Output\nCurrent: returns a product-shaped JSON object from the updated backend pipeline.\n\nIncludes scraping_result_database, structured_product_database_summary, partner_database_view, landed_cost_scenario_view, regulatory_briefing, graph data, and QA gate.\n\nThis is the artifact the future chat/query layer should query.",
+        "height": 260,
+        "width": 360,
+        "color": 5
+      },
+      "id": "note-output",
+      "name": "Output Block",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2700,
+        -220
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1120,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const apiBaseUrl = 'http://host.docker.internal:8000';\n\nreturn [{\n  json: {\n    apiBaseUrl,\n    workflow_mode: 'agent-oriented-v2',\n    scenario: {\n      scenario_id: 'speocare_t60_supplier',\n      title: 'New supplier for SpeoCare T60',\n      product_need: 'Tributyrin product',\n      specifications: ['Minimum 60 percent tributyrin content'],\n      target_species: 'poultry',\n      target_markets: [\n        { country_or_region: 'US', tons_per_year: 1000 },\n        { country_or_region: 'EU', tons_per_year: 500 },\n        { country_or_region: 'India', tons_per_year: 500 },\n        { country_or_region: 'South Africa', tons_per_year: 100 }\n      ],\n      constraints: ['FAMIQS certified', 'feed additive supplier evidence']\n    }\n  }\n}];"
+      },
+      "id": "prepare-demo-request",
+      "name": "Prepare Demo Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -900,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.apiBaseUrl }}/health",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "backend-health",
+      "name": "Backend Health",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -660,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Prepare Demo Request').first().json.apiBaseUrl }}/v1/phase1/stats",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "phase-1-stats",
+      "name": "Phase 1 Stats",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -420,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const scenario = $('Prepare Demo Request').first().json.scenario;\nconst phase1Stats = $('Phase 1 Stats').first().json;\n\nconst productNeed = scenario.product_need.toLowerCase();\nconst selectedSources = [\n  {\n    name: 'Data_Sources.xlsx / FAMIQS-Export',\n    source_type: 'certification_database',\n    current_role: 'structured supplier, ingredient, certificate relationship index',\n    status: 'available_now'\n  },\n  {\n    name: 'Data_Sources.xlsx / News sites',\n    source_type: 'web_source_registry',\n    current_role: 'seed list for scraping and monitoring',\n    status: 'available_as_registry'\n  }\n];\n\nif (productNeed.includes('tributyrin') || productNeed.includes('butyr')) {\n  selectedSources.push({\n    name: 'Priority feed media sources',\n    source_type: 'news_forum_scrape',\n    current_role: 'live search targets currently handled by forum_crawler.py',\n    status: 'partial_current_implementation'\n  });\n}\n\nreturn [{\n  json: {\n    scenario,\n    sourceSelectionAgent: {\n      agent_name: 'source_selection_agent',\n      status: 'completed_placeholder',\n      selected_sources: selectedSources,\n      phase1_stats_seen: phase1Stats,\n      decision: 'Use FAMIQS for structured matching and news/forum sources for richer supplier evidence.',\n      future_backend_endpoint: '/v1/agents/source-selection'\n    }\n  }\n}];"
+      },
+      "id": "source-selection-agent",
+      "name": "Source Selection Agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -100,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Prepare Demo Request').first().json.apiBaseUrl }}/v1/scenarios/run",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Prepare Demo Request').first().json.scenario) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "run-current-agent-pipeline",
+      "name": "Run Current Agent Pipeline",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const scenarioRun = $input.first().json;\nconst sourceSelectionAgent = $('Source Selection Agent').first().json.sourceSelectionAgent;\nconst agents = scenarioRun?.result?.agent_results ?? [];\nconst sourceAgent = agents.find((agent) => agent.agent_name === 'source_discovery') ?? {};\nconst result = sourceAgent.result ?? {};\nconst scrapedRecords = result.forum_companies ?? [];\n\nreturn [{\n  json: {\n    scenarioRun,\n    sourceSelectionAgent,\n    scrapingAgent: {\n      agent_name: 'scraping_agent',\n      status: sourceAgent.status ?? 'not_exposed_yet',\n      confidence: sourceAgent.confidence ?? 0,\n      current_backend_source: 'source_discovery + forum_crawler.py',\n      sources_crawled: result.sources_crawled ?? 0,\n      sources_searched: result.sources_searched ?? [],\n      forum_companies_found: result.forum_companies_found ?? scrapedRecords.length,\n      scraped_records: scrapedRecords,\n      source_registry_sample: result.sources ?? [],\n      output_database: {\n        table_name: 'scraped_supplier_evidence_current_run',\n        record_count: scrapedRecords.length,\n        records: scrapedRecords\n      },\n      future_backend_endpoint: '/v1/agents/scrape'\n    }\n  }\n}];"
+      },
+      "id": "scraping-agent",
+      "name": "Scraping Agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst phase1Stats = $('Phase 1 Stats').first().json;\nconst agents = item.scenarioRun?.result?.agent_results ?? [];\nconst extractionAgent = agents.find((agent) => agent.agent_name === 'extraction_normalization') ?? {};\nconst result = extractionAgent.result ?? {};\n\nreturn [{\n  json: {\n    ...item,\n    extractionAgent: {\n      agent_name: 'extraction_agent',\n      status: extractionAgent.status ?? 'not_exposed_yet',\n      confidence: extractionAgent.confidence ?? 0,\n      current_backend_source: 'extraction_normalization',\n      entities_extracted: result.entities_extracted ?? null,\n      documents_processed: result.documents_processed ?? null,\n      source: result.source ?? 'unknown',\n      structured_database_summary: {\n        companies: phase1Stats.companies,\n        ingredients: phase1Stats.ingredients,\n        relationships: phase1Stats.relationships,\n        scraped_evidence_records_this_run: item.scrapingAgent?.output_database?.record_count ?? 0,\n        logical_tables: [\n          'source_sites',\n          'companies',\n          'ingredients',\n          'certification_relationships',\n          'scraped_supplier_evidence_current_run'\n        ]\n      },\n      future_backend_endpoint: '/v1/agents/extract'\n    }\n  }\n}];"
+      },
+      "id": "extraction-agent",
+      "name": "Extraction Agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        860,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst agents = item.scenarioRun?.result?.agent_results ?? [];\nconst resolutionAgent = agents.find((agent) => agent.agent_name === 'entity_resolution') ?? {};\nconst result = resolutionAgent.result ?? {};\n\nreturn [{\n  json: {\n    ...item,\n    resolutionAgent: {\n      agent_name: 'resolution_agent',\n      status: resolutionAgent.status ?? 'not_exposed_yet',\n      confidence: resolutionAgent.confidence ?? 0,\n      current_backend_source: 'entity_resolution',\n      resolved_entities: result.resolved_entities ?? null,\n      relationships: result.relationships ?? null,\n      database_effect: 'deduplicated company and ingredient graph for downstream search',\n      future_backend_endpoint: '/v1/agents/resolve'\n    }\n  }\n}];"
+      },
+      "id": "resolution-agent",
+      "name": "Resolution Agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1180,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst agents = item.scenarioRun?.result?.agent_results ?? [];\nconst matchingAgent = agents.find((agent) => agent.agent_name === 'partner_matching') ?? {};\nconst result = matchingAgent.result ?? {};\n\nreturn [{\n  json: {\n    ...item,\n    matchingAgent: {\n      agent_name: 'matching_agent',\n      status: matchingAgent.status ?? 'not_exposed_yet',\n      confidence: matchingAgent.confidence ?? 0,\n      current_backend_source: 'partner_matching',\n      search_keywords: result.search_keywords ?? [],\n      search_sources_used: result.search_sources_used ?? [],\n      shortlist: result.shortlist ?? [],\n      candidates: result.candidates ?? [],\n      intel: result.intel ?? [],\n      graph_data: result.graph_data ?? null,\n      candidate_count: result.candidate_count ?? 0,\n      total_found: result.total_found ?? null,\n      product_partner_database_view: {\n        top_shortlist: (result.shortlist ?? []).slice(0, 10),\n        top_candidates: (result.candidates ?? []).slice(0, 10),\n        intel_records: (result.intel ?? []).slice(0, 10),\n        graph_data: result.graph_data ?? null\n      },\n      future_backend_endpoint: '/v1/agents/match'\n    }\n  }\n}];"
+      },
+      "id": "matching-agent",
+      "name": "Matching Agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst agents = item.scenarioRun?.result?.agent_results ?? [];\nconst scenarioAgent = agents.find((agent) => agent.agent_name === 'scenario_landed_cost') ?? {};\nconst result = scenarioAgent.result ?? {};\n\nreturn [{\n  json: {\n    ...item,\n    scenarioLandedCostAgent: {\n      agent_name: 'scenario_landed_cost_agent',\n      status: scenarioAgent.status ?? 'not_exposed_yet',\n      confidence: scenarioAgent.confidence ?? 0,\n      current_backend_source: 'scenario_landed_cost',\n      question: result.question ?? null,\n      missing_field: result.missing_field ?? null,\n      scenario_options: result.scenario_options ?? [],\n      scenarios_raw: result.scenarios_raw ?? null,\n      production_location_used: result.production_location_used ?? null,\n      priority_used: result.priority_used ?? null,\n      assumptions_flagged: result.assumptions_flagged ?? true,\n      scenario_view: {\n        status: scenarioAgent.status ?? 'not_exposed_yet',\n        requires_user_input: Boolean(result.missing_field),\n        missing_field: result.missing_field ?? null,\n        user_question: result.question ?? null,\n        options: result.scenario_options ?? [],\n        raw_llm_or_static_output: result.scenarios_raw ?? null,\n        next_actions: scenarioAgent.next_actions ?? []\n      },\n      future_backend_endpoint: '/v1/agents/scenario-landed-cost'\n    }\n  }\n}];"
+      },
+      "id": "scenario-landed-cost-agent",
+      "name": "Scenario / Landed Cost Agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1820,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst agents = item.scenarioRun?.result?.agent_results ?? [];\nconst regulatoryAgent = agents.find((agent) => agent.agent_name === 'regulatory_briefing') ?? {};\nconst result = regulatoryAgent.result ?? {};\n\nreturn [{\n  json: {\n    ...item,\n    regulatoryBriefingAgent: {\n      agent_name: 'regulatory_briefing_agent',\n      status: regulatoryAgent.status ?? 'not_exposed_yet',\n      confidence: regulatoryAgent.confidence ?? 0,\n      current_backend_source: 'regulatory_briefing',\n      summary: result.summary ?? null,\n      required_documents: result.required_documents ?? [],\n      regulatory_checks: result.regulatory_checks ?? [],\n      open_questions: result.open_questions ?? [],\n      briefing_package: result,\n      backend_next_actions: regulatoryAgent.next_actions ?? [],\n      future_backend_endpoint: '/v1/agents/regulatory-briefing'\n    }\n  }\n}];"
+      },
+      "id": "regulatory-briefing-agent",
+      "name": "Regulatory Briefing Agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2140,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst agents = item.scenarioRun?.result?.agent_results ?? [];\nconst evidenceAgent = agents.find((agent) => agent.agent_name === 'evidence_qa') ?? {};\nconst evidenceResult = evidenceAgent.result ?? {};\nconst shortlist = item.matchingAgent?.shortlist ?? [];\nconst candidates = item.matchingAgent?.candidates ?? [];\nconst confidence = evidenceAgent.confidence ?? item.scenarioRun?.confidence ?? 0;\nconst reasons = [...(evidenceResult.missing ?? [])];\n\nif (confidence < 0.8) reasons.push('Evidence confidence below 0.8');\nif (shortlist.length === 0 && candidates.length === 0) reasons.push('No partners or candidates returned');\nif ((item.scrapingAgent?.forum_companies_found ?? 0) === 0) reasons.push('No live scraped/forum companies found in this run');\nif (item.scenarioLandedCostAgent?.status === 'needs_input') reasons.push('Scenario agent needs production location before landed-cost outputs are reliable');\nif ((item.regulatoryBriefingAgent?.open_questions ?? []).length > 0) reasons.push('Regulatory briefing still has open questions');\n\nreturn [{\n  json: {\n    ...item,\n    qaAgent: {\n      agent_name: 'qa_agent',\n      status: evidenceAgent.status ?? 'not_exposed_yet',\n      confidence,\n      current_backend_source: 'evidence_qa + n8n review gate',\n      reviewed_partners: evidenceResult.reviewed_partners ?? shortlist.length,\n      needs_review: reasons.length > 0,\n      reasons: [...new Set(reasons)],\n      backend_result: evidenceResult,\n      backend_next_actions: evidenceAgent.next_actions ?? [],\n      future_backend_endpoint: '/v1/agents/evidence-qa'\n    }\n  }\n}];"
+      },
+      "id": "qa-agent",
+      "name": "QA Agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2460,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst scenario = $('Prepare Demo Request').first().json.scenario;\nconst backendHealth = $('Backend Health').first().json;\nconst phase1Stats = $('Phase 1 Stats').first().json;\n\nreturn [{\n  json: {\n    workflow: 'Evonic agent-oriented orchestration v2',\n    request: scenario,\n    product_output: {\n      backend_health: backendHealth,\n      source_registry_stats: phase1Stats,\n      source_selection: item.sourceSelectionAgent,\n      scraping_result_database: item.scrapingAgent?.output_database,\n      structured_product_database_summary: item.extractionAgent?.structured_database_summary,\n      resolution_summary: item.resolutionAgent,\n      partner_database_view: item.matchingAgent?.product_partner_database_view,\n      landed_cost_scenario_view: item.scenarioLandedCostAgent?.scenario_view,\n      regulatory_briefing: item.regulatoryBriefingAgent?.briefing_package,\n      qa_gate: item.qaAgent\n    },\n    agent_outputs: {\n      source_selection_agent: item.sourceSelectionAgent,\n      scraping_agent: item.scrapingAgent,\n      extraction_agent: item.extractionAgent,\n      resolution_agent: item.resolutionAgent,\n      matching_agent: item.matchingAgent,\n      scenario_landed_cost_agent: item.scenarioLandedCostAgent,\n      regulatory_briefing_agent: item.regulatoryBriefingAgent,\n      qa_agent: item.qaAgent\n    },\n    raw_current_backend_agent_results: item.scenarioRun?.result?.agent_results ?? [],\n    current_limitations: [\n      'The workflow is agent-shaped, while the backend currently exposes one combined /v1/scenarios/run endpoint for the internal pipeline.',\n      'Source selection is still an n8n orchestration placeholder; backend source_discovery performs registry exposure and optional live forum crawl.',\n      'Full Excel-driven scraping from all selected Data_Sources.xlsx URLs is a future backend refactor.',\n      'The conversational query layer currently filters the latest workflow output; a persistent database/graph query API is still future work.'\n    ]\n  }\n}];"
+      },
+      "id": "final-product-output",
+      "name": "Final Product Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2780,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Conversational Query Layer\nAfter the first search builds a market-intelligence result, the user should ask follow-up questions.\n\nExample: \"Show me suppliers/customers from China\".\n\nCurrent: n8n placeholder over the current run output.\nFuture: webapp chat -> backend query agent -> database/graph lookup -> grounded answer.",
+        "height": 300,
+        "width": 700,
+        "color": 7
+      },
+      "id": "note-conversation-layer",
+      "name": "Conversational Query Layer Block",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3100,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Query Understanding Agent\nCurrent: placeholder n8n Code node interprets one example follow-up question.\n\nFuture: LLM/tool-calling agent maps natural language to a safe structured query plan.\n\nFuture backend: /v1/query/understand",
+        "height": 300,
+        "width": 300,
+        "color": 6
+      },
+      "id": "note-query-understanding",
+      "name": "Query Understanding Block",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3100,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Database / Graph Lookup\nCurrent: placeholder n8n Code node filters records already present in this workflow execution.\n\nFuture: query Postgres, Neo4j, Qdrant, or a backend API over the stored market graph.\n\nFuture backend: /v1/query/execute",
+        "height": 300,
+        "width": 300,
+        "color": 6
+      },
+      "id": "note-database-lookup",
+      "name": "Database Lookup Block",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3420,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Answer Composer Agent\nCurrent: placeholder n8n Code node formats the filtered result.\n\nFuture: grounded chat response with citations, plus table/graph updates in the webapp.\n\nFuture backend: /v1/query/answer",
+        "height": 300,
+        "width": 300,
+        "color": 6
+      },
+      "id": "note-answer-composer",
+      "name": "Answer Composer Block",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3740,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\n\nreturn [{\n  json: {\n    ...item,\n    follow_up_request: {\n      user_question: 'Show me suppliers or customers from China',\n      current_state: 'placeholder_example_after_initial_search',\n      note: 'In the final product, this comes from the webapp chatbot after the first workflow has populated the market intelligence database.'\n    }\n  }\n}];"
+      },
+      "id": "example-follow-up-question",
+      "name": "Example Follow-up Question",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst question = item.follow_up_request.user_question;\nconst lower = question.toLowerCase();\nconst filters = {};\n\nif (lower.includes('china') || lower.includes('chinese')) {\n  filters.country = 'China';\n}\nif (lower.includes('supplier')) {\n  filters.entity_role = 'supplier';\n}\nif (lower.includes('customer')) {\n  filters.relationship_role = 'customer';\n}\n\nreturn [{\n  json: {\n    ...item,\n    queryUnderstandingAgent: {\n      agent_name: 'query_understanding_agent',\n      status: 'placeholder_absent_in_backend',\n      current_implementation: 'n8n Code node with simple keyword interpretation for demo architecture only',\n      user_question: question,\n      structured_query: {\n        intent: 'filter_market_intelligence_records',\n        filters,\n        requested_outputs: ['company_table', 'evidence', 'graph_update'],\n        data_scope: 'current_workflow_product_output_then_future_database'\n      },\n      future_backend_endpoint: '/v1/query/understand'\n    }\n  }\n}];"
+      },
+      "id": "query-understanding-agent",
+      "name": "Query Understanding Agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3200,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst filters = item.queryUnderstandingAgent?.structured_query?.filters ?? {};\nconst view = item.product_output?.partner_database_view ?? {};\nconst candidates = [\n  ...(view.top_shortlist ?? []).map((record) => ({ ...record, record_source: 'shortlist' })),\n  ...(view.top_candidates ?? []).map((record) => ({ ...record, record_source: 'candidate' })),\n  ...(view.intel_records ?? []).map((record) => ({ ...record, record_source: 'intel' })),\n];\n\nconst normalizeCountry = (value) => String(value ?? '').trim().toLowerCase();\nlet records = candidates;\nif (filters.country) {\n  const country = normalizeCountry(filters.country);\n  records = records.filter((record) => normalizeCountry(record.country).includes(country));\n}\n\nreturn [{\n  json: {\n    ...item,\n    databaseLookupAgent: {\n      agent_name: 'database_graph_lookup_agent',\n      status: 'placeholder_absent_in_backend',\n      current_implementation: 'filters records carried by the current n8n execution; no durable database query yet',\n      filters_applied: filters,\n      records_found: records.length,\n      records,\n      future_data_sources: ['Postgres source of truth', 'Neo4j market graph', 'Qdrant evidence retrieval'],\n      future_backend_endpoint: '/v1/query/execute'\n    }\n  }\n}];"
+      },
+      "id": "database-graph-lookup-agent",
+      "name": "Database / Graph Lookup Agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst question = item.follow_up_request.user_question;\nconst lookup = item.databaseLookupAgent;\nconst records = lookup.records ?? [];\n\nconst answer = records.length\n  ? 'Found ' + records.length + ' record(s) matching: ' + question + '. This is currently filtered from the latest workflow output; in production it should come from the stored market graph with citations.'\n  : 'No records matched: ' + question + '. In production, this should trigger either a broader database search or a new scraping/enrichment workflow.';\n\nreturn [{\n  json: {\n    workflow: 'Evonic agent-oriented orchestration v2 with conversational query layer',\n    initial_product_output: item.product_output,\n    conversational_query_output: {\n      user_question: question,\n      query_understanding: item.queryUnderstandingAgent,\n      database_lookup: lookup,\n      answer_composer_agent: {\n        agent_name: 'answer_composer_agent',\n        status: 'placeholder_absent_in_backend',\n        current_implementation: 'n8n Code node formats lookup result',\n        answer,\n        records,\n        future_backend_endpoint: '/v1/query/answer'\n      }\n    },\n    architecture_note: 'The final product should keep the webapp as the chat/UI layer and use backend query agents to translate natural language into database/graph queries. n8n can orchestrate long-running enrichment when the query reveals missing data.'\n  }\n}];"
+      },
+      "id": "answer-composer-agent",
+      "name": "Answer Composer Agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3840,
+        40
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prepare Demo Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Demo Request": {
+      "main": [
+        [
+          {
+            "node": "Backend Health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Backend Health": {
+      "main": [
+        [
+          {
+            "node": "Phase 1 Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phase 1 Stats": {
+      "main": [
+        [
+          {
+            "node": "Source Selection Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Source Selection Agent": {
+      "main": [
+        [
+          {
+            "node": "Run Current Agent Pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Current Agent Pipeline": {
+      "main": [
+        [
+          {
+            "node": "Scraping Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scraping Agent": {
+      "main": [
+        [
+          {
+            "node": "Extraction Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraction Agent": {
+      "main": [
+        [
+          {
+            "node": "Resolution Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolution Agent": {
+      "main": [
+        [
+          {
+            "node": "Matching Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Matching Agent": {
+      "main": [
+        [
+          {
+            "node": "Scenario / Landed Cost Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "QA Agent": {
+      "main": [
+        [
+          {
+            "node": "Final Product Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Product Output": {
+      "main": [
+        [
+          {
+            "node": "Example Follow-up Question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Example Follow-up Question": {
+      "main": [
+        [
+          {
+            "node": "Query Understanding Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Understanding Agent": {
+      "main": [
+        [
+          {
+            "node": "Database / Graph Lookup Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Database / Graph Lookup Agent": {
+      "main": [
+        [
+          {
+            "node": "Answer Composer Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scenario / Landed Cost Agent": {
+      "main": [
+        [
+          {
+            "node": "Regulatory Briefing Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Regulatory Briefing Agent": {
+      "main": [
+        [
+          {
+            "node": "QA Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2026-05-27T12:55:00.000Z",
+  "versionId": "evonic-agent-oriented-orchestration-v4-current-backend-agents"
+}

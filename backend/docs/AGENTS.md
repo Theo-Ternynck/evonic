@@ -2,9 +2,9 @@
 
 ## Recommended Agent Count
 
-Target system: 8 logical agents.
+Target system: 8 logical backend agents, with n8n as the orchestration and demonstration layer.
 
-MVP: 6 agents by combining source discovery with extraction, and regulatory briefing with QA.
+Current MVP backend: 7 internal agents. Source selection is still represented in n8n as an orchestration step before the backend pipeline, while follow-up query understanding / database lookup / answer composition are n8n placeholders until the persistent query layer exists.
 
 ## Agents
 
@@ -50,4 +50,3 @@ Every agent returns:
 - `confidence`
 - `risks`
 - `next_actions`
-

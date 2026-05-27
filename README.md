@@ -49,6 +49,18 @@ docker compose up -d
 ai-orchestrator ingest-phase1
 ```
 
+## Optional: n8n orchestration
+
+The repo includes a self-hosted n8n setup and importable agent orchestration workflows under `n8n/`.
+
+```bash
+cd n8n
+cp .env.example .env
+docker compose up -d
+```
+
+Then open http://localhost:5678, create the local n8n owner account, run `./import-workflows.sh`, and execute `Evonic - Agent Oriented Orchestration`.
+
 ## Deploy web to Vercel
 
 ```bash

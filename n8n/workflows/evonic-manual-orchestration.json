@@ -1,0 +1,242 @@
+{
+  "id": "evonicManualOrchestrationV1",
+  "name": "Evonic - Manual Agent Orchestration",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -900,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const apiBaseUrl = 'http://host.docker.internal:8000';\n\nreturn [{\n  json: {\n    apiBaseUrl,\n    scenario: {\n      scenario_id: 'speocare_t60_supplier',\n      title: 'New supplier for SpeoCare T60',\n      product_need: 'Tributyrin product',\n      specifications: ['Minimum 60 percent tributyrin content'],\n      target_species: 'poultry',\n      target_markets: [\n        { country_or_region: 'US', tons_per_year: 1000 },\n        { country_or_region: 'EU', tons_per_year: 500 },\n        { country_or_region: 'India', tons_per_year: 500 },\n        { country_or_region: 'South Africa', tons_per_year: 100 }\n      ],\n      constraints: ['FAMIQS certified', 'feed additive supplier evidence']\n    }\n  }\n}];"
+      },
+      "id": "prepare-demo-request",
+      "name": "Prepare Demo Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.apiBaseUrl }}/health",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "backend-health",
+      "name": "Backend Health",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -420,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Prepare Demo Request').first().json.apiBaseUrl }}/v1/phase1/stats",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "phase-1-stats",
+      "name": "Phase 1 Stats",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -180,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Prepare Demo Request').first().json.apiBaseUrl }}/v1/scenarios/run",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Prepare Demo Request').first().json.scenario) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "run-current-agent-pipeline",
+      "name": "Run Current Agent Pipeline",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        60,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const scenarioRun = $input.first().json;\nconst agents = scenarioRun?.result?.agent_results ?? [];\nconst sourceAgent = agents.find((agent) => agent.agent_name === 'source_discovery') ?? {};\nconst result = sourceAgent.result ?? {};\n\nreturn [{\n  json: {\n    scenarioRun,\n    sourceDiscovery: {\n      status: sourceAgent.status ?? 'missing',\n      confidence: sourceAgent.confidence ?? 0,\n      seed_source_count: result.seed_source_count ?? result.sources_found ?? null,\n      sources_crawled: result.sources_crawled ?? 0,\n      sources_searched: result.sources_searched ?? [],\n      forum_companies_found: result.forum_companies_found ?? 0,\n      sample_sources: result.sources ?? []\n    }\n  }\n}];"
+      },
+      "id": "source-discovery-summary",
+      "name": "Source Discovery Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        300,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst agents = item.scenarioRun?.result?.agent_results ?? [];\nconst partnerAgent = agents.find((agent) => agent.agent_name === 'partner_matching') ?? {};\nconst result = partnerAgent.result ?? {};\n\nreturn [{\n  json: {\n    ...item,\n    partnerMatching: {\n      status: partnerAgent.status ?? 'missing',\n      confidence: partnerAgent.confidence ?? 0,\n      search_keywords: result.search_keywords ?? [],\n      shortlist: result.shortlist ?? [],\n      candidates: result.candidates ?? [],\n      intel: result.intel ?? [],\n      graph_data: result.graph_data ?? null,\n      candidate_count: result.candidate_count ?? 0,\n      total_found: result.total_found ?? null,\n      search_sources_used: result.search_sources_used ?? []\n    }\n  }\n}];"
+      },
+      "id": "partner-matching-summary",
+      "name": "Partner Matching Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst agents = item.scenarioRun?.result?.agent_results ?? [];\nconst evidenceAgent = agents.find((agent) => agent.agent_name === 'evidence_qa') ?? {};\nconst shortlist = item.partnerMatching?.shortlist ?? [];\nconst candidates = item.partnerMatching?.candidates ?? [];\nconst confidence = evidenceAgent.confidence ?? item.scenarioRun?.confidence ?? 0;\nconst reasons = [];\n\nif (confidence < 0.8) reasons.push('Evidence confidence below 0.8');\nif (shortlist.length === 0 && candidates.length === 0) reasons.push('No partners or candidates returned');\nif ((item.sourceDiscovery?.forum_companies_found ?? 0) === 0) reasons.push('No live forum companies found in this run');\n\nreturn [{\n  json: {\n    ...item,\n    evidenceGate: {\n      status: evidenceAgent.status ?? 'missing',\n      confidence,\n      needs_review: reasons.length > 0,\n      reasons,\n      next_actions: evidenceAgent.next_actions ?? []\n    }\n  }\n}];"
+      },
+      "id": "evidence-qa-gate",
+      "name": "Evidence QA Gate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst scenario = $('Prepare Demo Request').first().json.scenario;\nconst backendHealth = $('Backend Health').first().json;\nconst phase1Stats = $('Phase 1 Stats').first().json;\nconst shortlist = item.partnerMatching?.shortlist ?? [];\nconst candidates = item.partnerMatching?.candidates ?? [];\n\nreturn [{\n  json: {\n    workflow: 'Evonic manual orchestration v1',\n    request: scenario,\n    backend_health: backendHealth,\n    phase1_stats: phase1Stats,\n    source_discovery: item.sourceDiscovery,\n    partner_matching: {\n      search_keywords: item.partnerMatching?.search_keywords ?? [],\n      search_sources_used: item.partnerMatching?.search_sources_used ?? [],\n      shortlist_count: shortlist.length,\n      candidate_count: item.partnerMatching?.candidate_count ?? candidates.length,\n      total_found: item.partnerMatching?.total_found,\n      top_shortlist: shortlist.slice(0, 5),\n      top_candidates: candidates.slice(0, 5)\n    },\n    evidence_gate: item.evidenceGate,\n    raw_agent_results: item.scenarioRun?.result?.agent_results ?? []\n  }\n}];"
+      },
+      "id": "final-demo-output",
+      "name": "Final Demo Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prepare Demo Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Demo Request": {
+      "main": [
+        [
+          {
+            "node": "Backend Health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Backend Health": {
+      "main": [
+        [
+          {
+            "node": "Phase 1 Stats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phase 1 Stats": {
+      "main": [
+        [
+          {
+            "node": "Run Current Agent Pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Current Agent Pipeline": {
+      "main": [
+        [
+          {
+            "node": "Source Discovery Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Source Discovery Summary": {
+      "main": [
+        [
+          {
+            "node": "Partner Matching Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Partner Matching Summary": {
+      "main": [
+        [
+          {
+            "node": "Evidence QA Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evidence QA Gate": {
+      "main": [
+        [
+          {
+            "node": "Final Demo Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2026-05-27T00:00:00.000Z",
+  "versionId": "evonic-manual-orchestration-v1"
+}
