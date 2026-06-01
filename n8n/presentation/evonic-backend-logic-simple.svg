@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="860" viewBox="0 0 1800 860" role="img" aria-labelledby="title desc">
+  <title id="title">Evonic backend logic chain</title>
+  <desc id="desc">A simple seven step diagram showing the backend chain from user request to chatbot follow-up answers.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#6b1f7c"/>
+    </marker>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#1b1220" flood-opacity="0.16"/>
+    </filter>
+    <style>
+      .bg { fill: #fbf7fc; }
+      .title { font: 700 44px Arial, Helvetica, sans-serif; fill: #3a143f; }
+      .subtitle { font: 400 24px Arial, Helvetica, sans-serif; fill: #67526b; }
+      .card { fill: #ffffff; stroke: #eadbed; stroke-width: 2; filter: url(#shadow); }
+      .cardAccent { fill: #6b1f7c; }
+      .cardTitle { font: 700 24px Arial, Helvetica, sans-serif; fill: #3a143f; }
+      .cardBody { font: 400 18px Arial, Helvetica, sans-serif; fill: #67526b; }
+      .stepText { font: 700 18px Arial, Helvetica, sans-serif; fill: #ffffff; }
+      .arrow { stroke: #6b1f7c; stroke-width: 4; fill: none; marker-end: url(#arrow); }
+      .noteBox { fill: #f1e6f3; stroke: #d8c4dd; stroke-width: 2; }
+      .noteTitle { font: 700 22px Arial, Helvetica, sans-serif; fill: #3a143f; }
+      .noteText { font: 400 19px Arial, Helvetica, sans-serif; fill: #67526b; }
+    </style>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1800" height="860"/>
+  <text class="title" x="80" y="90">Evonic backend logic chain</text>
+  <text class="subtitle" x="80" y="128">Simple presentation view: what happens after the user asks for partner intelligence.</text>
+
+  <g transform="translate(80,210)">
+    <rect class="card" x="0" y="0" rx="22" ry="22" width="230" height="210"/>
+    <circle class="cardAccent" cx="42" cy="42" r="24"/>
+    <text class="stepText" x="34" y="49">1</text>
+    <text class="cardTitle" x="30" y="95">User request</text>
+    <text class="cardBody" x="30" y="132">Product need</text>
+    <text class="cardBody" x="30" y="160">Markets</text>
+    <text class="cardBody" x="30" y="188">Constraints</text>
+  </g>
+
+  <path class="arrow" d="M 330 315 L 410 315"/>
+
+  <g transform="translate(430,210)">
+    <rect class="card" x="0" y="0" rx="22" ry="22" width="230" height="210"/>
+    <circle class="cardAccent" cx="42" cy="42" r="24"/>
+    <text class="stepText" x="34" y="49">2</text>
+    <text class="cardTitle" x="30" y="95">Orchestrator</text>
+    <text class="cardBody" x="30" y="132">Receives request</text>
+    <text class="cardBody" x="30" y="160">Runs agents</text>
+    <text class="cardBody" x="30" y="188">Keeps state</text>
+  </g>
+
+  <path class="arrow" d="M 680 315 L 760 315"/>
+
+  <g transform="translate(780,210)">
+    <rect class="card" x="0" y="0" rx="22" ry="22" width="230" height="210"/>
+    <circle class="cardAccent" cx="42" cy="42" r="24"/>
+    <text class="stepText" x="34" y="49">3</text>
+    <text class="cardTitle" x="30" y="95">Sources</text>
+    <text class="cardBody" x="30" y="132">Registry</text>
+    <text class="cardBody" x="30" y="160">Scraping</text>
+    <text class="cardBody" x="30" y="188">Live search</text>
+  </g>
+
+  <path class="arrow" d="M 1030 315 L 1110 315"/>
+
+  <g transform="translate(1130,210)">
+    <rect class="card" x="0" y="0" rx="22" ry="22" width="230" height="210"/>
+    <circle class="cardAccent" cx="42" cy="42" r="24"/>
+    <text class="stepText" x="34" y="49">4</text>
+    <text class="cardTitle" x="30" y="95">Structure</text>
+    <text class="cardBody" x="30" y="132">Extract</text>
+    <text class="cardBody" x="30" y="160">Normalize</text>
+    <text class="cardBody" x="30" y="188">Resolve entities</text>
+  </g>
+
+  <path class="arrow" d="M 1360 315 L 1440 315"/>
+
+  <g transform="translate(1460,210)">
+    <rect class="card" x="0" y="0" rx="22" ry="22" width="260" height="210"/>
+    <circle class="cardAccent" cx="42" cy="42" r="24"/>
+    <text class="stepText" x="34" y="49">5</text>
+    <text class="cardTitle" x="30" y="95">Match + score</text>
+    <text class="cardBody" x="30" y="132">Rank suppliers</text>
+    <text class="cardBody" x="30" y="160">Build graph</text>
+    <text class="cardBody" x="30" y="188">Shortlist partners</text>
+  </g>
+
+  <path class="arrow" d="M 1590 440 C 1590 505 950 510 950 565"/>
+
+  <g transform="translate(610,500)">
+    <rect class="noteBox" x="0" y="0" rx="22" ry="22" width="600" height="150"/>
+    <text class="noteTitle" x="32" y="42">6. QA + product output</text>
+    <text class="noteText" x="32" y="76">Evidence checks, risk flags, UI-ready cards, graph,</text>
+    <text class="noteText" x="32" y="104">briefing notes, and context for follow-up chat</text>
+    <text class="noteText" x="32" y="132">questions.</text>
+  </g>
+
+  <path class="arrow" d="M 1225 575 L 1320 575"/>
+
+  <g transform="translate(1340,500)">
+    <rect class="noteBox" x="0" y="0" rx="22" ry="22" width="380" height="150"/>
+    <text class="noteTitle" x="32" y="42">7. Chatbot agent</text>
+    <text class="noteText" x="32" y="76">Interprets follow-up questions,</text>
+    <text class="noteText" x="32" y="104">queries stored results/graph,</text>
+    <text class="noteText" x="32" y="132">and returns grounded answers.</text>
+  </g>
+
+  <g transform="translate(80,690)">
+    <rect class="noteBox" x="0" y="0" rx="18" ry="18" width="650" height="115"/>
+    <text class="noteTitle" x="24" y="31">Where n8n fits</text>
+    <text class="noteText" x="24" y="62">n8n displays and controls the chain; backend owns the logic.</text>
+    <text class="noteText" x="24" y="90">The chatbot is the conversational layer on top of the product output.</text>
+  </g>
+</svg>

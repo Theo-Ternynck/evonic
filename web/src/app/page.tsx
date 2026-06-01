@@ -4,10 +4,10 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 const markets = [
-  ['🇺🇸', 'US', '1000t'],
-  ['🇪🇺', 'EU', '500t'],
-  ['🇮🇳', 'India', '500t'],
-  ['🇿🇦', 'South Africa', '100t'],
+  ['US', 'US', '1000t'],
+  ['EU', 'EU', '500t'],
+  ['IN', 'India', '500t'],
+  ['ZA', 'South Africa', '100t'],
 ]
 
 const cases = [
@@ -16,8 +16,8 @@ const cases = [
     label: 'CASE 1',
     title: 'SpeoCare T60',
     need: 'Need a new supplier',
-    spec: 'tributyrin ≥ 60%',
-    icon: '⚗',
+    spec: 'tributyrin >= 60%',
+    icon: 'C1',
     query: 'tributyrin minimum 60%',
   },
   {
@@ -26,7 +26,7 @@ const cases = [
     title: 'Phytogenic / Eimeria',
     need: 'Need a phytogenic mix supplier',
     spec: 'saponin-rich, no pesticide contamination',
-    icon: '⌁',
+    icon: 'C2',
     query: 'phytogenic saponin eimeria',
   },
 ]
@@ -48,7 +48,10 @@ export default function HomePage() {
   const [input, setInput] = useState('')
 
   const launchSearch = (query: string, caseId = 'custom') => {
-    const params = new URLSearchParams({ query, case: caseId })
+    // Generate a unique session ID for each search so the backend
+    // keeps sessions separate and exports stay query-specific.
+    const sessionId = `${caseId}-${crypto.randomUUID().slice(0, 8)}`
+    const params = new URLSearchParams({ query, case: caseId, session_id: sessionId })
     router.push(`/partners?${params.toString()}`)
   }
 
@@ -67,8 +70,8 @@ export default function HomePage() {
         <div className="rounded-xl border border-[var(--border)] bg-white p-6 shadow-sm">
           <h3 className="text-lg font-bold text-[var(--evonik-purple)]">Describe your need</h3>
           <div className="mt-5 flex gap-5">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--evonik-purple)] text-2xl text-white">
-              ✨
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--evonik-purple)] text-sm font-bold text-white">
+              AI
             </div>
             <div className="rounded-lg bg-[#F7F0F8] px-6 py-4 text-[var(--text-primary)]">
               <p className="font-semibold">Hi! I'm your Partner Discovery Co-Pilot.</p>
@@ -76,7 +79,9 @@ export default function HomePage() {
                 I help you find the right companies, products and partners across our global
                 network.
               </p>
-              <p className="mt-2 text-sm">Tell me what you're looking for, and I'll take it from there.</p>
+              <p className="mt-2 text-sm">
+                Tell me what you're looking for, and I'll take it from there.
+              </p>
             </div>
           </div>
 
@@ -85,12 +90,12 @@ export default function HomePage() {
               value={input}
               onChange={event => setInput(event.target.value)}
               className="min-h-20 w-full resize-none text-base outline-none placeholder:text-[var(--text-muted)]"
-              placeholder="Example: I need a supplier for tributyrin ≥ 60% for 1000t in US, 500t in EU..."
+              placeholder="Example: I need a supplier for tributyrin >= 60% for 1000t in US, 500t in EU..."
             />
             <div className="mt-3 flex items-center justify-between">
-              <div className="flex gap-4 text-2xl text-[var(--text-muted)]">
-                <button type="button" aria-label="Attach file">⌕</button>
-                <button type="button" aria-label="Magic prompt">✣</button>
+              <div className="flex gap-4 text-sm font-semibold text-[var(--text-muted)]">
+                <button type="button" aria-label="Attach file">Attach</button>
+                <button type="button" aria-label="Magic prompt">Refine</button>
               </div>
               <button
                 type="button"
@@ -129,7 +134,7 @@ export default function HomePage() {
                   Specification
                 </p>
                 <div className="mt-3 flex items-center gap-3">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F7EAF8] text-xl text-[var(--evonik-purple)]">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F7EAF8] text-sm font-bold text-[var(--evonik-purple)]">
                     {item.icon}
                   </span>
                   <span className="font-semibold">{item.spec}</span>
@@ -149,10 +154,16 @@ export default function HomePage() {
         <div className="rounded-xl border border-[var(--border)] bg-white p-5 shadow-sm">
           <h3 className="font-bold text-[var(--evonik-purple)]">Powered by trusted sources</h3>
           <div className="mt-4 grid grid-cols-5 divide-x divide-[var(--border)] text-center text-sm font-medium text-[var(--text-primary)]">
-            {['Company websites', 'Certification databases', 'Trade news', 'Regulatory portals', 'Forums & communities'].map((source, index) => (
+            {[
+              'Company websites',
+              'Certification databases',
+              'Trade news',
+              'Regulatory portals',
+              'Forums & communities',
+            ].map((source, index) => (
               <div key={source} className="px-3">
-                <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-[#F7EAF8] text-xl text-[var(--evonik-purple)]">
-                  {['◎', '▱', '▤', '⌂', '☵'][index]}
+                <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-[#F7EAF8] text-xs font-bold text-[var(--evonik-purple)]">
+                  S{index + 1}
                 </div>
                 {source}
               </div>
@@ -165,7 +176,7 @@ export default function HomePage() {
         <div className="rounded-xl border border-[var(--border)] bg-white p-6 shadow-sm">
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-bold text-[var(--evonik-purple)]">Partner Network</h3>
-            <span className="text-xl text-[var(--text-muted)]">ⓘ</span>
+            <span className="text-xl text-[var(--text-muted)]">i</span>
           </div>
           <div className="my-8 flex h-64 items-center justify-center rounded-xl bg-gradient-to-br from-white to-[#F7EEF8]">
             <div className="relative h-48 w-64 opacity-80">
@@ -181,8 +192,8 @@ export default function HomePage() {
                   }}
                 />
               ))}
-              <div className="absolute left-[98px] top-[76px] flex h-24 w-24 items-center justify-center rounded-full border-2 border-[#C898D0] bg-white text-4xl text-[var(--evonik-purple)]">
-                ♙
+              <div className="absolute left-[98px] top-[76px] flex h-24 w-24 items-center justify-center rounded-full border-2 border-[#C898D0] bg-white text-sm font-bold text-[var(--evonik-purple)]">
+                Network
               </div>
             </div>
           </div>
@@ -194,7 +205,7 @@ export default function HomePage() {
             onClick={() => router.push('/discover')}
             className="mx-auto mt-6 flex h-11 items-center justify-center rounded-lg border border-[var(--evonik-purple)] px-8 font-semibold text-[var(--evonik-purple)]"
           >
-            ⌕ Start exploring
+            Start exploring
           </button>
         </div>
 
@@ -204,17 +215,17 @@ export default function HomePage() {
           </h3>
           <div className="mt-6 space-y-6">
             {[
-              ['⌘', 'Discover hidden partners', 'Surface high-potential partners you may not find on your own.'],
-              ['⚖', 'Compare business-case scenarios', 'Evaluate options across cost, risk, compliance and fit.'],
-              ['▤', 'Generate expert briefing packages', 'Get executive-ready summaries with insights and recommendations.'],
-            ].map(item => (
-              <div key={item[1]} className="flex gap-4">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#F4E4F6] text-2xl text-[var(--evonik-purple)]">
-                  {item[0]}
+              ['Discover hidden partners', 'Surface high-potential partners you may not find on your own.'],
+              ['Compare business-case scenarios', 'Evaluate options across cost, risk, compliance and fit.'],
+              ['Generate expert briefing packages', 'Get executive-ready summaries with insights and recommendations.'],
+            ].map((item, index) => (
+              <div key={item[0]} className="flex gap-4">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#F4E4F6] text-sm font-bold text-[var(--evonik-purple)]">
+                  {index + 1}
                 </span>
                 <div>
-                  <p className="font-bold">{item[1]}</p>
-                  <p className="mt-1 text-sm leading-6 text-[var(--text-secondary)]">{item[2]}</p>
+                  <p className="font-bold">{item[0]}</p>
+                  <p className="mt-1 text-sm leading-6 text-[var(--text-secondary)]">{item[1]}</p>
                 </div>
               </div>
             ))}

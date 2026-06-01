@@ -1,9 +1,13 @@
 .DS_Store
 .env
+__pycache__/
+*.pyc
 backend/.venv/
 backend/.pytest_cache/
 web/node_modules/
 web/.next/
+web/*.tsbuildinfo
 web/.env*.local
 web/.vercel
 backend/.env
+exports/

@@ -9,15 +9,15 @@ if [ ! -f .env ]; then
 fi
 
 docker compose up -d
-docker compose exec -T -u root n8n mkdir -p /tmp/evonic-workflows
-
-docker compose cp workflows/evonic-agent-oriented-orchestration.json n8n:/tmp/evonic-workflows/evonic-agent-oriented-orchestration.json
-docker compose cp workflows/evonic-manual-orchestration.json n8n:/tmp/evonic-workflows/evonic-manual-orchestration.json
+docker compose stop n8n
 
 import_workflow() {
   local input="$1"
 
-  if ! docker compose exec -T -u node n8n n8n import:workflow --input="$input"; then
+  if ! docker compose run --rm -T -u node --no-deps \
+    -v "$SCRIPT_DIR/workflows:/tmp/evonic-workflows:ro" \
+    n8n import:workflow --input="$input"; then
+    docker compose up -d
     cat <<'MESSAGE'
 
 Workflow import failed.
@@ -34,6 +34,10 @@ MESSAGE
 
 import_workflow /tmp/evonic-workflows/evonic-agent-oriented-orchestration.json
 import_workflow /tmp/evonic-workflows/evonic-manual-orchestration.json
+import_workflow /tmp/evonic-workflows/evonic-backend-logic-presentation.json
+
+docker compose run --rm -T -u node --no-deps n8n publish:workflow --id=evonicAgentOrientedV2
+docker compose up -d
 
 cat <<'MESSAGE'
 
@@ -44,6 +48,9 @@ Open n8n:
 
 Use:
   Evonic - Agent Oriented Orchestration
+
+Presentation-only workflow:
+  Evonic - Backend Logic Presentation
 
 Before executing the workflow, make sure the Evonic backend is running:
   http://127.0.0.1:8000/health

@@ -16,7 +16,11 @@ from ai_orchestrator.domain import (
     Product,
     ScenarioRequest,
 )
-from ai_orchestrator.services.market_index import MarketIndexService, scenario_keywords
+from ai_orchestrator.services.market_index import (
+    MarketIndexService,
+    build_company_candidates,
+    scenario_keywords,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +100,7 @@ class PartnerMatchingAgent(BaseAgent):
     async def run(self, scenario: ScenarioRequest, context: AgentContext) -> AgentResult:
         service: MarketIndexService = context.get("market_index") or MarketIndexService()
         keywords = scenario_keywords(scenario)
-        shortlist = service.rank_partners(scenario, top_n=10)
+        shortlist = service.rank_partners(scenario, top_n=50)
         target_markets = [market.country_or_region for market in scenario.target_markets]
 
         live_profiles: List[CompanyProfile] = []
@@ -113,7 +117,7 @@ class PartnerMatchingAgent(BaseAgent):
                         scenario.product_need,
                         target_markets,
                     ),
-                    timeout=2.0,
+                    timeout=45.0,
                 )
             except asyncio.TimeoutError:
                 logger.warning("Live search timed out for %s", scenario.product_need)
@@ -121,114 +125,163 @@ class PartnerMatchingAgent(BaseAgent):
                 logger.warning("Live search failed for %s: %s", scenario.product_need, exc)
         live_companies = [_company_from_live_profile(profile) for profile in live_profiles]
 
-        # Get FAMIQS company objects for graph/candidate building.
-        # Prefer the richer classified runtime objects from extraction. Fall back
-        # to canonical conversion when this agent is invoked directly.
+        # Build keyword-relevant companies from Phase 1 with product data intact.
+        # The extraction agent can enrich type/tags/relationships, but scoring
+        # remains owned by PartnerScorer so generic producers do not all inherit
+        # the same entity-classification score.
         dataset = context.get("phase1_dataset") or getattr(service, "dataset", None)
-        famiqs_companies: List[Company] = list(context.get("classified_companies", []))
-        if not famiqs_companies and dataset:
-            for cc in dataset.companies:
-                c = Company(name=cc.name, country=cc.country or "")
-                c.city = cc.city
-                c.source = "famiqs"
-                c.tags = ["FAMIQS"]
-                c.score = 0
-                famiqs_companies.append(c)
+        famiqs_companies: list[Company] = []
+        if dataset:
+            famiqs_companies = build_company_candidates(dataset, scenario, limit=200)
+            classified_by_name: dict[str, Company] = {
+                c.name.casefold(): c
+                for c in context.get("classified_companies", [])
+                if isinstance(c, Company)
+            }
+            for company in famiqs_companies:
+                classified = classified_by_name.get(company.name.casefold())
+                if classified:
+                    if classified.entity_type and classified.entity_type != "unknown":
+                        company.entity_type = classified.entity_type
+                    if classified.tags:
+                        company.tags = list(dict.fromkeys(company.tags + classified.tags))
+                    if classified.relationships:
+                        company.relationships = classified.relationships
+                    company.partner_count_estimate = classified.partner_count_estimate
+                    company.has_exclusive_partner = classified.has_exclusive_partner
+                    company.exclusive_partner_name = classified.exclusive_partner_name
+                    company.exclusive_partner_market = classified.exclusive_partner_market
+                company.score = 0
 
-        # Merge forum companies from source_discovery into the working set
+        if not famiqs_companies:
+            for classified in context.get("classified_companies", []):
+                if isinstance(classified, Company):
+                    classified.score = 0
+                    famiqs_companies.append(classified)
+                else:
+                    company = Company(
+                        name=classified.name,
+                        country=classified.country or "",
+                    )
+                    company.city = classified.city
+                    company.source = "famiqs"
+                    company.tags = ["FAMIQS"]
+                    company.score = 0
+                    famiqs_companies.append(company)
+
         forum_company_dicts: List[dict] = (
             context.get("source_discovery", {}).get("result", {}).get("forum_companies", [])
         )
 
         forum_companies: List[Company] = []
-        for fc in forum_company_dicts:
-            c = Company(
-                name=fc.get("company_name", "Unknown"),
-                country=fc.get("country") or "",
+        for forum_company in forum_company_dicts:
+            relevance = forum_company.get("relevance", "low")
+            company = Company(
+                name=forum_company.get("company_name", "Unknown"),
+                country=forum_company.get("country") or "",
             )
-            c.source = "forum"
-            c.source_url = fc.get("source_url")
-            c.entity_type = fc.get("role_in_context", "unknown")
-            c.relationships = fc.get("relationships", [])
-            c.evidence = [
+            company.source = "forum"
+            company.source_url = forum_company.get("source_url")
+            company.entity_type = forum_company.get("role_in_context", "unknown")
+            company.relationships = forum_company.get("relationships", [])
+            company.evidence = [
                 Evidence(
-                    source_url=fc.get("source_url"),
-                    source_name=fc.get("source_name", "forum"),
-                    quote_or_fact=f"Found in forum: {fc.get('relevance', '')}",
-                    confidence=0.7,
+                    source_url=forum_company.get("source_url"),
+                    source_name=forum_company.get("source_name", "forum"),
+                    quote_or_fact=f"Mentioned in industry news ({relevance} relevance to query)",
+                    confidence=0.7 if relevance == "high" else 0.55,
                 )
             ]
-            forum_companies.append(c)
+            # Store relevance so the scoring step can use it
+            company._forum_relevance = relevance  # type: ignore[attr-defined]
+            forum_companies.append(company)
 
-        # Merge forum companies in — deduplicate by name, extend evidence if duplicate
         companies: List[Company] = list(famiqs_companies)
-        existing_names = {c.name.lower() for c in companies}
-        for fc in forum_companies:
-            key = fc.name.lower()
+        existing_names = {company.name.lower() for company in companies}
+        for forum_company in forum_companies:
+            key = forum_company.name.lower()
             if key not in existing_names:
-                companies.append(fc)
+                companies.append(forum_company)
                 existing_names.add(key)
-            else:
-                for existing in companies:
-                    if existing.name.lower() == key:
-                        existing.evidence.extend(fc.evidence)
-                        existing.relationships.extend(fc.relationships)
-                        if fc.source_url:
-                            existing.source_url = fc.source_url
-                        break
+                continue
+
+            for existing in companies:
+                if existing.name.lower() == key:
+                    existing.evidence.extend(forum_company.evidence)
+                    existing.relationships.extend(forum_company.relationships)
+                    if forum_company.source_url:
+                        existing.source_url = forum_company.source_url
+                    break
 
         # Merge live-search companies after FAMIQS/forum records. Existing
         # names win, so curated FAMIQS candidates keep priority.
-        for lc in live_companies:
-            key = lc.name.lower()
+        for live_company in live_companies:
+            key = live_company.name.lower()
             if key not in existing_names:
-                companies.append(lc)
+                companies.append(live_company)
                 existing_names.add(key)
 
-        # Sort all by score descending — never filter, always tag and rank
-        # Apply shortlist scores/rationales back onto company entities.
-        shortlist_by_name = {s.company_name.casefold(): s for s in shortlist}
-        for c in companies:
-            key = c.name.casefold()
+        shortlist_by_name = {score.company_name.casefold(): score for score in shortlist}
+        for company in companies:
+            key = company.name.casefold()
             if key in shortlist_by_name:
-                s = shortlist_by_name[key]
-                c.score = int(round(s.score * 100))
-                if s.rationale:
-                    c.tags = list(dict.fromkeys(c.tags + s.rationale[:2]))
-                if not c.evidence and s.evidence:
-                    c.evidence = s.evidence
+                score = shortlist_by_name[key]
+                company.score = int(round(score.score * 100))
+                if score.rationale:
+                    company.tags = list(dict.fromkeys(company.tags + score.rationale[:2]))
+                if not company.evidence and score.evidence:
+                    company.evidence = score.evidence
+            elif company.source == "forum":
+                # Forum-crawled companies not in FAMIQS: give a baseline score so
+                # they appear in "candidates" (> 40 threshold) as market intelligence.
+                forum_relevance = getattr(company, "_forum_relevance", "low")
+                relevance_bonus = {"high": 20, "medium": 10, "low": 0}.get(forum_relevance, 0)
+                company.score = 45 + relevance_bonus
+                tag = f"Found in industry news (relevance: {forum_relevance})"
+                if tag not in company.tags:
+                    company.tags = list(dict.fromkeys(["WEB_CRAWL", tag] + company.tags))
 
-        # If no explicit relationships are available, synthesize lightweight
-        # country-cluster edges so the network is not visually disconnected.
-        if not any(getattr(c, "relationships", []) for c in companies):
+        if not any(getattr(company, "relationships", []) for company in companies):
             by_country: Dict[str, List[Company]] = defaultdict(list)
-            for c in companies:
-                country_key = (c.country or "").strip()
+            for company in companies:
+                country_key = (company.country or "").strip()
                 if country_key:
-                    by_country[country_key].append(c)
+                    by_country[country_key].append(company)
             for country, members in by_country.items():
-                # Limit to top members per country to avoid dense clutter.
                 members_sorted = sorted(members, key=lambda item: item.score, reverse=True)[:6]
-                for i in range(len(members_sorted) - 1):
-                    a = members_sorted[i]
-                    b = members_sorted[i + 1]
-                    a.relationships.append(
+                for index in range(len(members_sorted) - 1):
+                    company = members_sorted[index]
+                    related = members_sorted[index + 1]
+                    company.relationships.append(
                         {
-                            "related_company": b.name,
+                            "related_company": related.name,
                             "relationship_type": "same_country_cluster",
                             "evidence": f"Both companies operate in {country}",
                             "quality": "derived",
                         }
                     )
 
-        all_companies_sorted = sorted(companies, key=lambda c: c.score, reverse=True)
-        for c in all_companies_sorted:
-            _ensure_url_fallbacks(c, scenario.product_need)
+        seen_names: set[str] = set()
+        all_companies_sorted: list[Company] = []
+        for company in sorted(companies, key=lambda item: item.score, reverse=True):
+            key = company.name.casefold()
+            if key in seen_names:
+                continue
+            seen_names.add(key)
+            _ensure_url_fallbacks(company, scenario.product_need)
+            all_companies_sorted.append(company)
 
-        candidates = [c for c in all_companies_sorted if c.score > 20]
-        intel = [c for c in all_companies_sorted if c.score <= 20]
+        max_candidates = int(context.get("max_candidates") or 50)
+        max_intel = int(context.get("max_intel") or 25)
+        candidates = [
+            company for company in all_companies_sorted if company.score > 40
+        ][:max_candidates]
+        intel = [
+            company for company in all_companies_sorted if company.score <= 40
+        ][:max_intel]
+        visible_companies = candidates + intel
 
-        graph_data = build_graph_data(all_companies_sorted)
+        graph_data = build_graph_data(visible_companies)
 
         avg_confidence = (
             sum(item.score for item in shortlist) / len(shortlist) if shortlist else 0.0
@@ -237,7 +290,6 @@ class PartnerMatchingAgent(BaseAgent):
         return self.result(
             status="completed" if shortlist or candidates else "partial",
             result={
-                # Legacy key kept for backward compatibility
                 "scenario_id": scenario.scenario_id,
                 "search_keywords": keywords,
                 "criteria_summary": {
@@ -247,60 +299,59 @@ class PartnerMatchingAgent(BaseAgent):
                     "constraints": scenario.constraints,
                 },
                 "shortlist": [item.model_dump(mode="json") for item in shortlist],
-                "candidate_count": len(shortlist),
-                # New keys
+                "candidate_count": len(candidates),
                 "candidates": [
                     {
-                        "company": c.name,
-                        "country": c.country,
-                        "score": c.score,
-                        "entity_type": c.entity_type,
-                        "tags": c.tags,
-                        "is_open": c.is_open_for_partnership,
-                        "partner_count": c.partner_count_estimate,
-                        "rationale": f"Score {c.score}: {', '.join(c.tags)}",
-                        "source": c.source,
-                        "source_url": c.source_url,
-                        "products": [p.name for p in c.products[:3]],
-                        "relationships": c.relationships,
-                        "production_location": c.production_location,
-                        "lat": getattr(c, "lat", None),
-                        "lng": getattr(c, "lng", None),
-                        "website_url": getattr(c, "website_url", None)
-                        or (str(c.website) if c.website else None),
-                        "product_url": getattr(c, "product_url", None),
-                        "product_local_name": getattr(c, "product_local_name", None),
+                        "company": company.name,
+                        "country": company.country,
+                        "score": company.score,
+                        "entity_type": company.entity_type,
+                        "tags": company.tags,
+                        "is_open": company.is_open_for_partnership,
+                        "partner_count": company.partner_count_estimate,
+                        "rationale": f"Score {company.score}: {', '.join(company.tags)}",
+                        "source": company.source,
+                        "source_url": company.source_url,
+                        "products": [product.name for product in company.products[:3]],
+                        "relationships": company.relationships,
+                        "production_location": company.production_location,
+                        "lat": getattr(company, "lat", None),
+                        "lng": getattr(company, "lng", None),
+                        "website_url": getattr(company, "website_url", None)
+                        or (str(company.website) if company.website else None),
+                        "product_url": getattr(company, "product_url", None),
+                        "product_local_name": getattr(company, "product_local_name", None),
                         "exclusivity_candidate": getattr(
-                            c,
+                            company,
                             "exclusivity_candidate",
                             None,
                         ),
                         "production_capacity_tons_year": getattr(
-                            c,
+                            company,
                             "production_capacity_tons_year",
                             None,
                         ),
                     }
-                    for c in candidates
+                    for company in candidates
                 ],
                 "intel": [
                     {
-                        "company": c.name,
-                        "country": c.country,
-                        "score": c.score,
-                        "entity_type": c.entity_type,
-                        "tags": c.tags,
-                        "rationale": f"Score {c.score}: {', '.join(c.tags)}",
+                        "company": company.name,
+                        "country": company.country,
+                        "score": company.score,
+                        "entity_type": company.entity_type,
+                        "tags": company.tags,
+                        "rationale": f"Score {company.score}: {', '.join(company.tags)}",
                         "intel_value": (
-                            "Distributor — reveals who the producer behind it is"
-                            if any(t in ("DISTRIBUTOR", "TRADER") for t in c.tags)
-                            else "Competitor — shows where market is contested"
-                            if "COMPETITOR" in c.tags
-                            else "Locked — shows who holds this territory"
+                            "Distributor - reveals who the producer behind it is"
+                            if any(t in ("DISTRIBUTOR", "TRADER") for t in company.tags)
+                            else "Competitor - shows where market is contested"
+                            if "COMPETITOR" in company.tags
+                            else "Locked - shows who holds this territory"
                         ),
-                        "relationships": c.relationships,
+                        "relationships": company.relationships,
                     }
-                    for c in intel
+                    for company in intel
                 ],
                 "graph_data": graph_data,
                 "search_sources_used": (
@@ -309,7 +360,9 @@ class PartnerMatchingAgent(BaseAgent):
                     + (["live_search"] if live_profiles else [])
                 ),
                 "total_found": len(all_companies_sorted),
-                "open_for_partnership": len([c for c in candidates if c.is_open_for_partnership]),
+                "open_for_partnership": len(
+                    [company for company in candidates if company.is_open_for_partnership]
+                ),
             },
             confidence=min(0.85, 0.5 + avg_confidence / 2),
             risks=[] if (shortlist or candidates) else [

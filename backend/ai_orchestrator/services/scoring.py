@@ -58,8 +58,8 @@ class PartnerScorer:
                     f"{len(matched_terms)}/{len(product_terms)} product keywords."
                 )
         elif any(t in product_text for t in ["feed", "additive", "nutrition"]):
-            score += 0.10
-            rationale.append("General feed/nutrition ingredient match.")
+            score += 0.03  # Small signal: right industry but no specific keyword match
+            rationale.append("General feed/nutrition ingredient match (low specificity).")
 
         # Market alignment
         if scenario.target_markets and company.country:

@@ -1,0 +1,341 @@
+{
+  "id": "evonicBackendLogicPresentation",
+  "name": "Evonic - Backend Logic Presentation",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "# Evonic backend logic\nPresentation-only view. Simple map of what the backend does, ending with the chatbot agent that answers follow-up questions.",
+        "height": 140,
+        "width": 620,
+        "color": 5
+      },
+      "id": "title-note",
+      "name": "Presentation Title",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -280
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { stage: 'request', description: 'User need from the web app or n8n webhook' } }];"
+      },
+      "id": "request-node",
+      "name": "1. User Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -520,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. User Request\nInput from the web app: product need, constraints, target markets, optional follow-up question.",
+        "height": 180,
+        "width": 260,
+        "color": 4
+      },
+      "id": "request-note",
+      "name": "Request Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -600,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { stage: 'orchestrator', description: 'Backend supervisor picks the agent sequence' } }];"
+      },
+      "id": "orchestrator-node",
+      "name": "2. Orchestrator",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -220,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Orchestrator\nFastAPI receives the request and runs the backend agent chain in order.",
+        "height": 180,
+        "width": 260,
+        "color": 6
+      },
+      "id": "orchestrator-note",
+      "name": "Orchestrator Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -300,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { stage: 'sources', description: 'Read curated source registry and scrape/search allowed sources' } }];"
+      },
+      "id": "sources-node",
+      "name": "3. Sources + Scraping",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Sources + Scraping\nUse Data_Sources.xlsx, certification data, and live/forum search when enabled.",
+        "height": 180,
+        "width": 260,
+        "color": 7
+      },
+      "id": "sources-note",
+      "name": "Sources Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { stage: 'structure', description: 'Extract, normalize, classify, and deduplicate companies/products' } }];"
+      },
+      "id": "structure-node",
+      "name": "4. Extract + Resolve",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        380,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Extract + Resolve\nTurn raw records into structured companies, products, relationships, and evidence.",
+        "height": 180,
+        "width": 260,
+        "color": 3
+      },
+      "id": "structure-note",
+      "name": "Structure Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        300,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { stage: 'matching', description: 'Rank suppliers by product fit, market fit, evidence, and partnership signals' } }];"
+      },
+      "id": "matching-node",
+      "name": "5. Match + Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. Match + Score\nProduce the partner shortlist, candidate table, graph, and business-case signals.",
+        "height": 180,
+        "width": 260,
+        "color": 6
+      },
+      "id": "matching-note",
+      "name": "Matching Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        600,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { stage: 'output', description: 'QA checks and return UI-ready response' } }];"
+      },
+      "id": "output-node",
+      "name": "6. QA + Product Output",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 6. QA + Product Output\nCheck evidence quality, flag gaps, then return UI-ready cards, graph data, briefing notes, and follow-up context.",
+        "height": 180,
+        "width": 280,
+        "color": 4
+      },
+      "id": "output-note",
+      "name": "Output Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        900,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Where n8n fits\nn8n is the visible orchestration/control layer around this backend chain. The backend owns data processing/scoring; the chatbot agent sits on top of the product output for follow-up questions.",
+        "height": 120,
+        "width": 700,
+        "color": 5
+      },
+      "id": "n8n-role-note",
+      "name": "n8n Role Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        220,
+        390
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { stage: 'chatbot', description: 'Interpret follow-up questions and answer from stored results/graph' } }];"
+      },
+      "id": "chatbot-node",
+      "name": "7. Chatbot Agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 7. Chatbot Agent\nInterprets follow-up questions, queries the stored product output/graph, and returns grounded answers with evidence.",
+        "height": 180,
+        "width": 300,
+        "color": 5
+      },
+      "id": "chatbot-note",
+      "name": "Chatbot Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1210,
+        -120
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "1. User Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. User Request": {
+      "main": [
+        [
+          {
+            "node": "2. Orchestrator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Orchestrator": {
+      "main": [
+        [
+          {
+            "node": "3. Sources + Scraping",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Sources + Scraping": {
+      "main": [
+        [
+          {
+            "node": "4. Extract + Resolve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Extract + Resolve": {
+      "main": [
+        [
+          {
+            "node": "5. Match + Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Match + Score": {
+      "main": [
+        [
+          {
+            "node": "6. QA + Product Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6. QA + Product Output": {
+      "main": [
+        [
+          {
+            "node": "7. Chatbot Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2026-05-28T10:58:00.000Z",
+  "versionId": "evonic-backend-logic-presentation-v2-chatbot",
+  "active": false
+}

@@ -57,7 +57,7 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("OPENAI_MODEL", "LLM_MODEL"),
     )
     enable_llm_classification: bool = False
-    enable_live_source_discovery: bool = False
+    enable_live_source_discovery: bool = True
 
 
 @lru_cache

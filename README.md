@@ -61,6 +61,14 @@ docker compose up -d
 
 Then open http://localhost:5678, create the local n8n owner account, run `./import-workflows.sh`, and execute `Evonic - Agent Oriented Orchestration`.
 
+The web UI calls the n8n production webhook first:
+
+```text
+http://127.0.0.1:5678/webhook/evonic-agent-orchestration
+```
+
+If n8n is unavailable, the UI falls back to the direct backend chat route.
+
 ## Deploy web to Vercel
 
 ```bash

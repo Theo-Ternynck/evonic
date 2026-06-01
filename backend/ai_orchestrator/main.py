@@ -1,3 +1,4 @@
+import logging
 from typing import Dict
 
 from fastapi import FastAPI
@@ -5,6 +6,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from ai_orchestrator.api.routes import router
 from ai_orchestrator.config import get_settings
+
+# Configure INFO logging for our own package so background enrichment
+# and forum crawler progress are visible in the server logs.
+logging.getLogger("ai_orchestrator").setLevel(logging.INFO)
 
 settings = get_settings()
 

@@ -16,16 +16,16 @@ Flag hidden champions: producers from non-obvious geographies
   mentioned in feed additive context.
 
 Process ALL languages — translate evidence_text to English,
-append "[translated from {language}]". Never skip non-English content.
+append "[translated from {{language}}]". Never skip non-English content.
 Patrick's key insight: hidden champions are often found only in local-language sources.
 
 Return JSON array — one object per company, no other text:
-[{
+[{{
   "company_name": "string",
   "country": null,
   "products_mentioned": [],
   "role_in_context": "producer|supplier|distributor|buyer|unknown",
-  "relationships": [{
+  "relationships": [{{
     "related_company": "string",
     "relationship_type": "exclusive_distributor|partner|owner|licensor|manufacturer_for|supplier_to",
     "market": null,
@@ -33,8 +33,8 @@ Return JSON array — one object per company, no other text:
     "evidence_quality": "confirmed|reported|mentioned|inferred",
     "source_url": "string",
     "source_date": null
-  }],
+  }}],
   "hidden_champion_signals": [],
   "source_url": "string",
   "relevance": "high|medium|low"
-}]
+}}]

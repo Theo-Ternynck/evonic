@@ -40,9 +40,9 @@ class SourceDiscoveryAgent(BaseAgent):
                         spec,
                         source_sites=dataset.source_sites,
                         max_sources=3,
-                        max_pages_per_source=1,
+                        max_pages_per_source=5,
                     ),
-                    timeout=2.0,
+                    timeout=60.0,
                 )
             except asyncio.TimeoutError:
                 logger.warning("Forum discovery timed out for %s", scenario.product_need)

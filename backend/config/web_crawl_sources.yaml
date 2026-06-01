@@ -1,0 +1,57 @@
+# Seed sources for the local no-token web-intelligence database.
+# Keep the limits conservative for demos; use --complete for broad crawls.
+sources:
+  - name: allaboutfeed
+    base_url: https://www.allaboutfeed.net/
+    source_type: news
+    enabled: true
+    obey_robots: true
+    crawl_delay_seconds: 1.5
+    max_pages_per_run: 40
+    max_depth: 2
+    allowed_domains:
+      - allaboutfeed.net
+      - www.allaboutfeed.net
+    sitemap_urls:
+      - https://www.allaboutfeed.net/sitemap.xml
+    seed_urls:
+      - https://www.allaboutfeed.net/
+      - https://www.allaboutfeed.net/category/animal-feed/
+      - https://www.allaboutfeed.net/category/animal-feed/feed-additives/
+      - https://www.allaboutfeed.net/category/animal-feed/raw-materials/
+      - https://www.allaboutfeed.net/category/animal-feed/feed-processing/
+      - https://www.allaboutfeed.net/category/market/
+      - https://www.allaboutfeed.net/category/market/feed-additive-prices/
+      - https://www.allaboutfeed.net/category/market/market-trends/
+      - https://www.allaboutfeed.net/article-type/article/
+      - https://www.allaboutfeed.net/article-type/news/
+      - https://www.allaboutfeed.net/news-archive/
+
+  # FeedNavigator has rebranded to AgNavigator.
+  # Source name kept as "feednavigator" for challenge wording; both domains are allowed.
+  - name: feednavigator
+    base_url: https://www.agnavigator.com/
+    source_type: news
+    enabled: true
+    obey_robots: true
+    crawl_delay_seconds: 1.5
+    max_pages_per_run: 40
+    max_depth: 2
+    allowed_domains:
+      - feednavigator.com
+      - www.feednavigator.com
+      - agnavigator.com
+      - www.agnavigator.com
+    sitemap_urls:
+      - https://www.feednavigator.com/sitemap.xml
+      - https://www.agnavigator.com/sitemap.xml
+    seed_urls:
+      - https://www.feednavigator.com/Sectors/Poultry
+      - https://www.feednavigator.com/archives/2024/
+      - https://www.feednavigator.com/archives/2023/
+      - https://www.agnavigator.com/
+      - https://www.agnavigator.com/Business/
+      - https://www.agnavigator.com/Sectors/
+      - https://www.agnavigator.com/Sectors/Animal-health/
+      - https://www.agnavigator.com/Sectors/Agri-food/
+      - https://www.agnavigator.com/Resources/

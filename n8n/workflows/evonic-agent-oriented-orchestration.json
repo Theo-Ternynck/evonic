@@ -4,8 +4,8 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Input\nCurrent status: manual n8n trigger for demo runs.\n\nCurrent input: fixed SpeoCare T60 scenario in Prepare Demo Request.\n\nCurrent output: scenario JSON with product_need, specs, target_species, target_markets, constraints.\n\nTarget: trigger from the Evonic web app form or saved challenge.\n\nTarget input: user goal, product criteria, required markets, constraints, optional production assumptions.\n\nTarget output: validated scenario object plus session/run id.",
-        "height": 320,
+        "content": "## Input\nCurrent status: manual n8n trigger plus production webhook for the web UI.\n\nCurrent manual input: fixed SpeoCare T60 demo scenario.\n\nCurrent UI input: POST /webhook/evonic-agent-orchestration with message, session_id, or scenario.\n\nCurrent output: normalized request JSON with apiBaseUrl, scenario, session_id, chat_message, request_mode.\n\nTarget: trigger from the Evonic web app form, chat, or saved challenge.\n\nTarget input: user goal, product criteria, markets, constraints, optional production assumptions.\n\nTarget output: validated scenario object plus session/run id.",
+        "height": 380,
         "width": 300,
         "color": 5
       },
@@ -15,12 +15,12 @@
       "typeVersion": 1,
       "position": [
         -1180,
-        -360
+        -420
       ]
     },
     {
       "parameters": {
-        "content": "## Runtime + Source Registry\nCurrent status: technical preflight, not a business agent.\n\nCurrent input: apiBaseUrl from Prepare Demo Request.\n\nCurrent output: Backend Health and Phase 1 Stats from Data_Sources.xlsx.\n\nCurrent checks: backend is reachable; Phase 1 index exposes source_sites, companies, ingredients, relationships.\n\nTarget: operational guardrail before any agent run.\n\nTarget output: run can continue, or stop early with a clear setup/data error.",
+        "content": "## Runtime + Source Registry\nCurrent status: technical preflight, not a business agent.\n\nCurrent input: apiBaseUrl from Prepare Request.\n\nCurrent output: Backend Health and Phase 1 Stats from Data_Sources.xlsx.\n\nCurrent checks: backend is reachable; Phase 1 index exposes source_sites, companies, ingredients, relationships.\n\nTarget: operational guardrail before any agent run.\n\nTarget output: run can continue, or stop early with a clear setup/data error.",
         "height": 360,
         "width": 520,
         "color": 4
@@ -36,7 +36,7 @@
     },
     {
       "parameters": {
-        "content": "## Source Selection Agent\nCurrent status: n8n placeholder Code node, not a backend agent yet.\n\nCurrent input: scenario from Prepare Demo Request + Phase 1 Stats.\n\nCurrent output: sourceSelectionAgent with selected_sources, phase1_stats_seen, decision.\n\nCurrent behavior: selects FAMIQS structured data, News sites registry, and priority feed media when the product mentions tributyrin/butyr.\n\nTarget behavior: choose the best public/allowed sources before scraping.\n\nTarget input: scenario, Data_Sources.xlsx registry, source metadata, crawl policy, freshness/coverage needs.\n\nTarget output: prioritized source plan with URLs/domains, queries, rationale, expected evidence types, and handoff instructions for the Scraping Agent.",
+        "content": "## Source Selection Agent\nCurrent status: n8n placeholder Code node, not a backend agent yet.\n\nCurrent input: scenario from Prepare Request + Phase 1 Stats.\n\nCurrent output: sourceSelectionAgent with selected_sources, phase1_stats_seen, decision.\n\nCurrent behavior: selects FAMIQS structured data, News sites registry, and priority feed media when the product mentions tributyrin/butyr.\n\nTarget behavior: choose the best public/allowed sources before scraping.\n\nTarget input: scenario, Data_Sources.xlsx registry, source metadata, crawl policy, freshness/coverage needs.\n\nTarget output: prioritized source plan with URLs/domains, queries, rationale, expected evidence types, and handoff instructions for the Scraping Agent.",
         "height": 520,
         "width": 300,
         "color": 6
@@ -207,10 +207,28 @@
     },
     {
       "parameters": {
-        "jsCode": "const apiBaseUrl = 'http://host.docker.internal:8000';\n\nreturn [{\n  json: {\n    apiBaseUrl,\n    workflow_mode: 'agent-oriented-v2',\n    scenario: {\n      scenario_id: 'speocare_t60_supplier',\n      title: 'New supplier for SpeoCare T60',\n      product_need: 'Tributyrin product',\n      specifications: ['Minimum 60 percent tributyrin content'],\n      target_species: 'poultry',\n      target_markets: [\n        { country_or_region: 'US', tons_per_year: 1000 },\n        { country_or_region: 'EU', tons_per_year: 500 },\n        { country_or_region: 'India', tons_per_year: 500 },\n        { country_or_region: 'South Africa', tons_per_year: 100 }\n      ],\n      constraints: ['FAMIQS certified', 'feed additive supplier evidence']\n    }\n  }\n}];"
+        "httpMethod": "POST",
+        "path": "evonic-agent-orchestration",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "UI Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1120,
+        150
+      ],
+      "webhookId": "f5fb5f9a-1d2e-4a7f-a899-e10c0a100001"
+    },
+    {
+      "parameters": {
+        "jsCode": "const apiBaseUrl = 'http://host.docker.internal:8000';\nconst input = $input.first()?.json ?? {};\nconst body = input.body ?? input;\n\nconst now = Date.now();\nconst message = String(body.message ?? body.query ?? body.product_need ?? '').trim();\nconst lower = message.toLowerCase();\nconst sessionId = String(body.session_id ?? body.sessionId ?? body.session ?? 'default');\nconst incomingScenario = body.scenario ?? (body.scenario_id && body.product_need ? body : null);\n\nconst demoScenarios = {\n  challenge1: {\n    scenario_id: 'speocare_t60_supplier',\n    title: 'New supplier for SpeoCare T60',\n    product_need: 'Tributyrin product',\n    specifications: ['Minimum 60 percent tributyrin content'],\n    target_species: 'poultry',\n    target_markets: [\n      { country_or_region: 'US', tons_per_year: 1000 },\n      { country_or_region: 'EU', tons_per_year: 500 },\n      { country_or_region: 'India', tons_per_year: 500 },\n      { country_or_region: 'South Africa', tons_per_year: 100 }\n    ],\n    constraints: ['FAMIQS certified', 'feed additive supplier evidence']\n  },\n  challenge2: {\n    scenario_id: 'phytogenic_eimeria_supplier',\n    title: 'Phytogenic solution for Eimeria management',\n    product_need: 'Saponin-rich phytogenic feed additive for Eimeria management',\n    specifications: ['Saponin-rich', 'No pesticide residues'],\n    target_species: 'poultry',\n    target_markets: [\n      { country_or_region: 'US', tons_per_year: 1000 },\n      { country_or_region: 'EU', tons_per_year: 500 },\n      { country_or_region: 'India', tons_per_year: 500 },\n      { country_or_region: 'South Africa', tons_per_year: 100 }\n    ],\n    constraints: ['FAMIQS certified', 'public evidence preferred']\n  },\n  bonus: {\n    scenario_id: 'piglet_diarrhea_toll_manufacturing',\n    title: 'Post-weaning piglet diarrhea formulation partner',\n    product_need: 'Formic acid 50 percent plus chili 3 percent feed additive',\n    specifications: ['Formic acid 50 percent', 'Chili 3 percent', 'Toll manufacturing option'],\n    target_species: 'piglets',\n    target_markets: [\n      { country_or_region: 'US', tons_per_year: 1000 },\n      { country_or_region: 'EU', tons_per_year: 500 },\n      { country_or_region: 'India', tons_per_year: 500 },\n      { country_or_region: 'South Africa', tons_per_year: 100 }\n    ],\n    constraints: ['FAMIQS certified', 'toll manufacturing evidence']\n  }\n};\n\nfunction scenarioFromMessage(text) {\n  const value = text.trim();\n  const l = value.toLowerCase();\n  if (!value || l.includes('challenge 1') || l.includes('speocare') || l.includes('tributyrin')) return demoScenarios.challenge1;\n  if (l.includes('challenge 2') || l.includes('phytogenic') || l.includes('eimeria') || l.includes('saponin')) return demoScenarios.challenge2;\n  if (l.includes('bonus') || l.includes('piglet') || l.includes('formic') || l.includes('chili')) return demoScenarios.bonus;\n  return {\n    scenario_id: 'chat_' + now,\n    title: 'Chat search: ' + value.slice(0, 56),\n    product_need: value,\n    specifications: [],\n    target_species: undefined,\n    target_markets: [],\n    constraints: []\n  };\n}\n\nconst scenario = incomingScenario ?? scenarioFromMessage(message);\nconst isFollowUp = Boolean(body.follow_up === true || body.mode === 'follow_up' || lower.startsWith('show me') || lower.includes(' from china') || lower.includes(' which ') || lower.includes(' filter ') || lower.startsWith('tell me') || lower.includes('?'));\n\nreturn [{\n  json: {\n    apiBaseUrl,\n    workflow_mode: 'agent-oriented-v2-ui-webhook',\n    request_mode: isFollowUp ? 'follow_up' : 'initial_search',\n    session_id: sessionId,\n    chat_message: message,\n    scenario\n  }\n}];"
       },
       "id": "prepare-demo-request",
-      "name": "Prepare Demo Request",
+      "name": "Prepare Request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -236,7 +254,7 @@
     },
     {
       "parameters": {
-        "url": "={{ $('Prepare Demo Request').first().json.apiBaseUrl }}/v1/phase1/stats",
+        "url": "={{ $('Prepare Request').first().json.apiBaseUrl }}/v1/phase1/stats",
         "options": {
           "timeout": 60000
         }
@@ -252,7 +270,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const scenario = $('Prepare Demo Request').first().json.scenario;\nconst phase1Stats = $('Phase 1 Stats').first().json;\n\nconst productNeed = scenario.product_need.toLowerCase();\nconst selectedSources = [\n  {\n    name: 'Data_Sources.xlsx / FAMIQS-Export',\n    source_type: 'certification_database',\n    current_role: 'structured supplier, ingredient, certificate relationship index',\n    status: 'available_now'\n  },\n  {\n    name: 'Data_Sources.xlsx / News sites',\n    source_type: 'web_source_registry',\n    current_role: 'seed list for scraping and monitoring',\n    status: 'available_as_registry'\n  }\n];\n\nif (productNeed.includes('tributyrin') || productNeed.includes('butyr')) {\n  selectedSources.push({\n    name: 'Priority feed media sources',\n    source_type: 'news_forum_scrape',\n    current_role: 'live search targets currently handled by forum_crawler.py',\n    status: 'partial_current_implementation'\n  });\n}\n\nreturn [{\n  json: {\n    scenario,\n    sourceSelectionAgent: {\n      agent_name: 'source_selection_agent',\n      status: 'completed_placeholder',\n      selected_sources: selectedSources,\n      phase1_stats_seen: phase1Stats,\n      decision: 'Use FAMIQS for structured matching and news/forum sources for richer supplier evidence.',\n      future_backend_endpoint: '/v1/agents/source-selection'\n    }\n  }\n}];"
+        "jsCode": "const scenario = $('Prepare Request').first().json.scenario;\nconst phase1Stats = $('Phase 1 Stats').first().json;\n\nconst productNeed = scenario.product_need.toLowerCase();\nconst selectedSources = [\n  {\n    name: 'Data_Sources.xlsx / FAMIQS-Export',\n    source_type: 'certification_database',\n    current_role: 'structured supplier, ingredient, certificate relationship index',\n    status: 'available_now'\n  },\n  {\n    name: 'Data_Sources.xlsx / News sites',\n    source_type: 'web_source_registry',\n    current_role: 'seed list for scraping and monitoring',\n    status: 'available_as_registry'\n  }\n];\n\nif (productNeed.includes('tributyrin') || productNeed.includes('butyr')) {\n  selectedSources.push({\n    name: 'Priority feed media sources',\n    source_type: 'news_forum_scrape',\n    current_role: 'live search targets currently handled by forum_crawler.py',\n    status: 'partial_current_implementation'\n  });\n}\n\nreturn [{\n  json: {\n    scenario,\n    sourceSelectionAgent: {\n      agent_name: 'source_selection_agent',\n      status: 'completed_placeholder',\n      selected_sources: selectedSources,\n      phase1_stats_seen: phase1Stats,\n      decision: 'Use FAMIQS for structured matching and news/forum sources for richer supplier evidence.',\n      future_backend_endpoint: '/v1/agents/source-selection'\n    }\n  }\n}];"
       },
       "id": "source-selection-agent",
       "name": "Source Selection Agent",
@@ -266,7 +284,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $('Prepare Demo Request').first().json.apiBaseUrl }}/v1/scenarios/run",
+        "url": "={{ $('Prepare Request').first().json.apiBaseUrl }}/v1/scenarios/run",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -278,7 +296,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($('Prepare Demo Request').first().json.scenario) }}",
+        "jsonBody": "={{ JSON.stringify($('Prepare Request').first().json.scenario) }}",
         "options": {
           "timeout": 300000
         }
@@ -385,7 +403,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst scenario = $('Prepare Demo Request').first().json.scenario;\nconst backendHealth = $('Backend Health').first().json;\nconst phase1Stats = $('Phase 1 Stats').first().json;\n\nreturn [{\n  json: {\n    workflow: 'Evonic agent-oriented orchestration v2',\n    request: scenario,\n    product_output: {\n      backend_health: backendHealth,\n      source_registry_stats: phase1Stats,\n      source_selection: item.sourceSelectionAgent,\n      scraping_result_database: item.scrapingAgent?.output_database,\n      structured_product_database_summary: item.extractionAgent?.structured_database_summary,\n      resolution_summary: item.resolutionAgent,\n      partner_database_view: item.matchingAgent?.product_partner_database_view,\n      landed_cost_scenario_view: item.scenarioLandedCostAgent?.scenario_view,\n      regulatory_briefing: item.regulatoryBriefingAgent?.briefing_package,\n      qa_gate: item.qaAgent\n    },\n    agent_outputs: {\n      source_selection_agent: item.sourceSelectionAgent,\n      scraping_agent: item.scrapingAgent,\n      extraction_agent: item.extractionAgent,\n      resolution_agent: item.resolutionAgent,\n      matching_agent: item.matchingAgent,\n      scenario_landed_cost_agent: item.scenarioLandedCostAgent,\n      regulatory_briefing_agent: item.regulatoryBriefingAgent,\n      qa_agent: item.qaAgent\n    },\n    raw_current_backend_agent_results: item.scenarioRun?.result?.agent_results ?? [],\n    current_limitations: [\n      'The workflow is agent-shaped, while the backend currently exposes one combined /v1/scenarios/run endpoint for the internal pipeline.',\n      'Source selection is still an n8n orchestration placeholder; backend source_discovery performs registry exposure and optional live forum crawl.',\n      'Full Excel-driven scraping from all selected Data_Sources.xlsx URLs is a future backend refactor.',\n      'The conversational query layer currently filters the latest workflow output; a persistent database/graph query API is still future work.'\n    ]\n  }\n}];"
+        "jsCode": "const item = $input.first().json;\nconst scenario = $('Prepare Request').first().json.scenario;\nconst backendHealth = $('Backend Health').first().json;\nconst phase1Stats = $('Phase 1 Stats').first().json;\nconst sessionId = $('Prepare Request').first().json.session_id ?? 'default';\nconst apiBase = 'http://host.docker.internal:8000';\n\nreturn [{\n  json: {\n    workflow: 'Evonic agent-oriented orchestration v2',\n    request: scenario,\n    product_output: {\n      backend_health: backendHealth,\n      source_registry_stats: phase1Stats,\n      source_selection: item.sourceSelectionAgent,\n      scraping_result_database: item.scrapingAgent?.output_database,\n      structured_product_database_summary: item.extractionAgent?.structured_database_summary,\n      resolution_summary: item.resolutionAgent,\n      partner_database_view: item.matchingAgent?.product_partner_database_view,\n      landed_cost_scenario_view: item.scenarioLandedCostAgent?.scenario_view,\n      regulatory_briefing: item.regulatoryBriefingAgent?.briefing_package,\n      qa_gate: item.qaAgent\n    },\n    agent_outputs: {\n      source_selection_agent: item.sourceSelectionAgent,\n      scraping_agent: item.scrapingAgent,\n      extraction_agent: item.extractionAgent,\n      resolution_agent: item.resolutionAgent,\n      matching_agent: item.matchingAgent,\n      scenario_landed_cost_agent: item.scenarioLandedCostAgent,\n      regulatory_briefing_agent: item.regulatoryBriefingAgent,\n      qa_agent: item.qaAgent\n    },\n    raw_current_backend_agent_results: item.scenarioRun?.result?.agent_results ?? [],\n    current_limitations: [\n      'The workflow is agent-shaped, while the backend currently exposes one combined /v1/scenarios/run endpoint for the internal pipeline.',\n      'Source selection is still an n8n orchestration placeholder; backend source_discovery performs registry exposure and optional live forum crawl.',\n      'Full Excel-driven scraping from all selected Data_Sources.xlsx URLs is a future backend refactor.',\n      'The conversational query layer currently filters the latest workflow output; a persistent database/graph query API is still future work.'\n    ],\n    export_urls: {\n      note: 'Open these URLs in your browser (or Postman) to download the data',\n      phase1_full_xlsx: apiBase + '/v1/export/phase1?format=xlsx',\n      phase1_full_csv:  apiBase + '/v1/export/phase1?format=csv',\n      phase1_full_json: apiBase + '/v1/export/phase1?format=json',\n      candidates_csv:   apiBase + '/v1/export/candidates?session_id=' + sessionId + '&format=csv',\n      candidates_json:  apiBase + '/v1/export/candidates?session_id=' + sessionId + '&format=json'\n    }\n  }\n}];"
       },
       "id": "final-product-output",
       "name": "Final Product Output",
@@ -398,7 +416,7 @@
     },
     {
       "parameters": {
-        "content": "## Conversational Query Layer\nCurrent status: demo placeholder after the first workflow result.\n\nCurrent input: hardcoded example follow-up question plus latest product_output.\n\nCurrent output: query understanding, filtered lookup, and composed answer over the current run only.\n\nCurrent example: \"Show me suppliers or customers from China\".\n\nTarget behavior: webapp chat lets the user ask follow-up questions over the stored market-intelligence database.\n\nTarget input: user question, session/run id, stored graph/database/evidence index, permissions.\n\nTarget output: grounded answer, filtered table, graph update, citations, confidence, and optional trigger for more scraping/enrichment when data is missing.",
+        "content": "## Conversational Query Layer\nCurrent status: webhook-aware placeholder after the first workflow result.\n\nCurrent input: hardcoded example follow-up question plus latest product_output.\n\nCurrent output: query understanding, filtered lookup, and composed answer over the current run only.\n\nCurrent example: \"Show me suppliers or customers from China\".\n\nTarget behavior: webapp chat lets the user ask follow-up questions over the stored market-intelligence database.\n\nTarget input: user question, session/run id, stored graph/database/evidence index, permissions.\n\nTarget output: grounded answer, filtered table, graph update, citations, confidence, and optional trigger for more scraping/enrichment when data is missing.",
         "height": 420,
         "width": 820,
         "color": 7
@@ -414,7 +432,7 @@
     },
     {
       "parameters": {
-        "content": "## Query Understanding Agent\nCurrent status: n8n placeholder Code node.\n\nCurrent input: follow_up_request.user_question from Example Follow-up Question.\n\nCurrent output: queryUnderstandingAgent with intent, filters, requested_outputs, data_scope.\n\nCurrent behavior: keyword rules detect China, supplier, customer.\n\nTarget behavior: interpret natural language into a safe structured query plan.\n\nTarget input: user chat message, session context, allowed schema, current result metadata.\n\nTarget output: intent, filters, sort/rank instructions, graph traversal or table query plan, citation requirements, clarification question if ambiguous.\n\nTarget endpoint: /v1/query/understand",
+        "content": "## Query Understanding Agent\nCurrent status: n8n placeholder Code node.\n\nCurrent input: follow_up_request.user_question from Follow-up Router.\n\nCurrent output: queryUnderstandingAgent with intent, filters, requested_outputs, data_scope.\n\nCurrent behavior: keyword rules detect China, supplier, customer.\n\nTarget behavior: interpret natural language into a safe structured query plan.\n\nTarget input: user chat message, session context, allowed schema, current result metadata.\n\nTarget output: intent, filters, sort/rank instructions, graph traversal or table query plan, citation requirements, clarification question if ambiguous.\n\nTarget endpoint: /v1/query/understand",
         "height": 430,
         "width": 300,
         "color": 6
@@ -462,10 +480,10 @@
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\n\nreturn [{\n  json: {\n    ...item,\n    follow_up_request: {\n      user_question: 'Show me suppliers or customers from China',\n      current_state: 'placeholder_example_after_initial_search',\n      note: 'In the final product, this comes from the webapp chatbot after the first workflow has populated the market intelligence database.'\n    }\n  }\n}];"
+        "jsCode": "const item = $input.first().json;\nconst prepared = $('Prepare Request').first().json;\nconst isFollowUp = prepared.request_mode === 'follow_up';\n\nreturn [{\n  json: {\n    ...item,\n    follow_up_request: {\n      user_question: isFollowUp ? prepared.chat_message : null,\n      current_state: isFollowUp ? 'follow_up_over_current_run_output' : 'skipped_for_initial_search',\n      note: isFollowUp\n        ? 'The current implementation answers by filtering the product output produced in this same workflow run.'\n        : 'Initial searches return a run summary and partner data; future UI state can route later messages to the stored database.'\n    }\n  }\n}];"
       },
       "id": "example-follow-up-question",
-      "name": "Example Follow-up Question",
+      "name": "Follow-up Router",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -475,7 +493,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst question = item.follow_up_request.user_question;\nconst lower = question.toLowerCase();\nconst filters = {};\n\nif (lower.includes('china') || lower.includes('chinese')) {\n  filters.country = 'China';\n}\nif (lower.includes('supplier')) {\n  filters.entity_role = 'supplier';\n}\nif (lower.includes('customer')) {\n  filters.relationship_role = 'customer';\n}\n\nreturn [{\n  json: {\n    ...item,\n    queryUnderstandingAgent: {\n      agent_name: 'query_understanding_agent',\n      status: 'placeholder_absent_in_backend',\n      current_implementation: 'n8n Code node with simple keyword interpretation for demo architecture only',\n      user_question: question,\n      structured_query: {\n        intent: 'filter_market_intelligence_records',\n        filters,\n        requested_outputs: ['company_table', 'evidence', 'graph_update'],\n        data_scope: 'current_workflow_product_output_then_future_database'\n      },\n      future_backend_endpoint: '/v1/query/understand'\n    }\n  }\n}];"
+        "jsCode": "const item = $input.first().json;\nconst question = item.follow_up_request.user_question;\n\nif (!question) {\n  return [{\n    json: {\n      ...item,\n      queryUnderstandingAgent: {\n        agent_name: 'query_understanding_agent',\n        status: 'skipped_for_initial_search',\n        current_implementation: 'n8n Code node; runs only when the incoming UI request looks like a follow-up question',\n        user_question: null,\n        structured_query: null,\n        future_backend_endpoint: '/v1/query/understand'\n      }\n    }\n  }];\n}\n\nconst lower = question.toLowerCase();\nconst filters = {};\n\nif (lower.includes('china') || lower.includes('chinese')) {\n  filters.country = 'China';\n}\nif (lower.includes('supplier')) {\n  filters.entity_role = 'supplier';\n}\nif (lower.includes('customer')) {\n  filters.relationship_role = 'customer';\n}\n\nreturn [{\n  json: {\n    ...item,\n    queryUnderstandingAgent: {\n      agent_name: 'query_understanding_agent',\n      status: 'placeholder_absent_in_backend',\n      current_implementation: 'n8n Code node with simple keyword interpretation for demo architecture only',\n      user_question: question,\n      structured_query: {\n        intent: 'filter_market_intelligence_records',\n        filters,\n        requested_outputs: ['company_table', 'evidence', 'graph_update'],\n        data_scope: 'current_workflow_product_output_then_future_database'\n      },\n      future_backend_endpoint: '/v1/query/understand'\n    }\n  }\n}];"
       },
       "id": "query-understanding-agent",
       "name": "Query Understanding Agent",
@@ -488,7 +506,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst filters = item.queryUnderstandingAgent?.structured_query?.filters ?? {};\nconst view = item.product_output?.partner_database_view ?? {};\nconst candidates = [\n  ...(view.top_shortlist ?? []).map((record) => ({ ...record, record_source: 'shortlist' })),\n  ...(view.top_candidates ?? []).map((record) => ({ ...record, record_source: 'candidate' })),\n  ...(view.intel_records ?? []).map((record) => ({ ...record, record_source: 'intel' })),\n];\n\nconst normalizeCountry = (value) => String(value ?? '').trim().toLowerCase();\nlet records = candidates;\nif (filters.country) {\n  const country = normalizeCountry(filters.country);\n  records = records.filter((record) => normalizeCountry(record.country).includes(country));\n}\n\nreturn [{\n  json: {\n    ...item,\n    databaseLookupAgent: {\n      agent_name: 'database_graph_lookup_agent',\n      status: 'placeholder_absent_in_backend',\n      current_implementation: 'filters records carried by the current n8n execution; no durable database query yet',\n      filters_applied: filters,\n      records_found: records.length,\n      records,\n      future_data_sources: ['Postgres source of truth', 'Neo4j market graph', 'Qdrant evidence retrieval'],\n      future_backend_endpoint: '/v1/query/execute'\n    }\n  }\n}];"
+        "jsCode": "const item = $input.first().json;\nconst query = item.queryUnderstandingAgent?.structured_query;\n\nif (!query) {\n  return [{\n    json: {\n      ...item,\n      databaseLookupAgent: {\n        agent_name: 'database_graph_lookup_agent',\n        status: 'skipped_for_initial_search',\n        current_implementation: 'n8n Code node; no lookup needed for initial search response',\n        filters_applied: {},\n        records_found: 0,\n        records: [],\n        future_data_sources: ['Postgres source of truth', 'Neo4j market graph', 'Qdrant evidence retrieval'],\n        future_backend_endpoint: '/v1/query/execute'\n      }\n    }\n  }];\n}\n\nconst filters = query.filters ?? {};\nconst view = item.product_output?.partner_database_view ?? {};\nconst matching = item.agent_outputs?.matching_agent ?? {};\nconst candidates = [\n  ...(matching.shortlist ?? []).map((record) => ({ ...record, company: record.company ?? record.company_name, record_source: 'shortlist' })),\n  ...(matching.candidates ?? view.top_candidates ?? []).map((record) => ({ ...record, record_source: 'candidate' })),\n  ...(matching.intel ?? view.intel_records ?? []).map((record) => ({ ...record, record_source: 'intel' })),\n];\n\nconst normalizeCountry = (value) => String(value ?? '').trim().toLowerCase();\nlet records = candidates;\nif (filters.country) {\n  const country = normalizeCountry(filters.country);\n  records = records.filter((record) => normalizeCountry(record.country).includes(country));\n}\n\nreturn [{\n  json: {\n    ...item,\n    databaseLookupAgent: {\n      agent_name: 'database_graph_lookup_agent',\n      status: 'placeholder_absent_in_backend',\n      current_implementation: 'filters records carried by the current n8n execution; no durable database query yet',\n      filters_applied: filters,\n      records_found: records.length,\n      records: records.slice(0, 50),\n      future_data_sources: ['Postgres source of truth', 'Neo4j market graph', 'Qdrant evidence retrieval'],\n      future_backend_endpoint: '/v1/query/execute'\n    }\n  }\n}];"
       },
       "id": "database-graph-lookup-agent",
       "name": "Database / Graph Lookup Agent",
@@ -501,7 +519,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst question = item.follow_up_request.user_question;\nconst lookup = item.databaseLookupAgent;\nconst records = lookup.records ?? [];\n\nconst answer = records.length\n  ? 'Found ' + records.length + ' record(s) matching: ' + question + '. This is currently filtered from the latest workflow output; in production it should come from the stored market graph with citations.'\n  : 'No records matched: ' + question + '. In production, this should trigger either a broader database search or a new scraping/enrichment workflow.';\n\nreturn [{\n  json: {\n    workflow: 'Evonic agent-oriented orchestration v2 with conversational query layer',\n    initial_product_output: item.product_output,\n    conversational_query_output: {\n      user_question: question,\n      query_understanding: item.queryUnderstandingAgent,\n      database_lookup: lookup,\n      answer_composer_agent: {\n        agent_name: 'answer_composer_agent',\n        status: 'placeholder_absent_in_backend',\n        current_implementation: 'n8n Code node formats lookup result',\n        answer,\n        records,\n        future_backend_endpoint: '/v1/query/answer'\n      }\n    },\n    architecture_note: 'The final product should keep the webapp as the chat/UI layer and use backend query agents to translate natural language into database/graph queries. n8n can orchestrate long-running enrichment when the query reveals missing data.'\n  }\n}];"
+        "jsCode": "const item = $input.first().json;\nconst prepared = $('Prepare Request').first().json;\nconst sessionId = prepared.session_id ?? 'default';\nconst apiBase = 'http://host.docker.internal:8000';\nconst product = item.product_output ?? {};\nconst agents = item.agent_outputs ?? {};\nconst matching = agents.matching_agent ?? {};\nconst scraping = agents.scraping_agent ?? {};\nconst scenarioAgent = agents.scenario_landed_cost_agent ?? {};\nconst qa = agents.qa_agent ?? product.qa_gate ?? {};\nconst lookup = item.databaseLookupAgent ?? {};\nconst question = item.follow_up_request?.user_question;\nconst records = lookup.records ?? [];\n\nconst candidates = matching.candidates ?? product.partner_database_view?.top_candidates ?? [];\nconst intel = matching.intel ?? product.partner_database_view?.intel_records ?? [];\nconst graphData = matching.graph_data ?? product.partner_database_view?.graph_data ?? null;\nconst openForPartnership = candidates.filter((record) => record.is_open).length;\nconst scenarioNeedsInput = scenarioAgent.status === 'needs_input' || scenarioAgent.missing_field;\n\nconst followUpAnswer = records.length\n  ? 'Found ' + records.length + ' record(s) matching: ' + question + '. This is currently filtered from the latest workflow output; in production it should come from the stored market graph with citations.'\n  : 'No records matched: ' + question + '. In production, this should trigger either a broader database search or a new scraping/enrichment workflow.';\n\nconst initialSummary = [\n  'n8n ran the Evonic agent orchestration for: ' + prepared.scenario.title + '.',\n  'Found ' + candidates.length + ' candidate records and ' + intel.length + ' intelligence records from the current market index.',\n  'Sources crawled: ' + (scraping.sources_crawled ?? 0) + '; live/forum hits: ' + (scraping.forum_companies_found ?? 0) + '.',\n  scenarioNeedsInput\n    ? 'Scenario/Landed Cost needs one more input before it can be trusted: ' + (scenarioAgent.missing_field ?? 'missing production assumption') + '.'\n    : 'Scenario/Landed Cost output is available.',\n  qa.needs_review\n    ? 'QA requires review: ' + (qa.reasons ?? []).slice(0, 3).join('; ')\n    : 'QA gate passed for the current backend evidence checks.'\n].join('\\n');\n\nconst response = question ? followUpAnswer : initialSummary;\n\nreturn [{\n  json: {\n    response,\n    session_id: prepared.session_id ?? 'default',\n    graph_data: graphData,\n    candidates,\n    intel,\n    scenarios: scenarioAgent.scenario_view ?? null,\n    phase: question ? 'results' : 'search',\n    execution_report: {\n      orchestrator: 'n8n',\n      real_search_executed: true,\n      seed_source_count: product.source_registry_stats?.source_sites ?? 0,\n      sources_crawled: scraping.sources_crawled ?? 0,\n      forum_companies_found: scraping.forum_companies_found ?? 0,\n      search_sources_used: matching.search_sources_used ?? [],\n      total_found: matching.total_found ?? candidates.length + intel.length,\n      open_for_partnership: openForPartnership,\n      candidate_count: candidates.length,\n      intel_count: intel.length,\n      qa_needs_review: Boolean(qa.needs_review),\n      scenario_needs_input: Boolean(scenarioNeedsInput)\n    },\n    n8n: {\n      workflow: 'Evonic agent-oriented orchestration v2 with UI webhook',\n      request_mode: prepared.request_mode,\n      scenario: prepared.scenario,\n      initial_product_output: product,\n      conversational_query_output: {\n        user_question: question,\n        query_understanding: item.queryUnderstandingAgent,\n        database_lookup: lookup,\n        answer_composer_agent: {\n          agent_name: 'answer_composer_agent',\n          status: question ? 'placeholder_absent_in_backend' : 'completed_initial_summary',\n          current_implementation: question ? 'n8n Code node formats lookup result' : 'n8n Code node formats initial search result for the UI',\n          answer: response,\n          records,\n          future_backend_endpoint: '/v1/query/answer'\n        }\n      },\n      architecture_note: 'The webapp calls n8n through a production webhook. n8n orchestrates the current backend pipeline, shapes the result for the UI, and falls back to backend direct mode in the Next.js route if n8n is unavailable.'\n    },\n    export_urls: {\n      note: 'Open these URLs in your browser (or Postman) to download the data',\n      phase1_full_xlsx: apiBase + '/v1/export/phase1?format=xlsx',\n      phase1_full_csv:  apiBase + '/v1/export/phase1?format=csv',\n      phase1_full_json: apiBase + '/v1/export/phase1?format=json',\n      candidates_csv:   apiBase + '/v1/export/candidates?session_id=' + sessionId + '&format=csv',\n      candidates_json:  apiBase + '/v1/export/candidates?session_id=' + sessionId + '&format=json'\n    }\n  }\n}];"
       },
       "id": "answer-composer-agent",
       "name": "Answer Composer Agent",
@@ -518,18 +536,7 @@
       "main": [
         [
           {
-            "node": "Prepare Demo Request",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Prepare Demo Request": {
-      "main": [
-        [
-          {
-            "node": "Backend Health",
+            "node": "Prepare Request",
             "type": "main",
             "index": 0
           }
@@ -639,18 +646,7 @@
       "main": [
         [
           {
-            "node": "Example Follow-up Question",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Example Follow-up Question": {
-      "main": [
-        [
-          {
-            "node": "Query Understanding Agent",
+            "node": "Follow-up Router",
             "type": "main",
             "index": 0
           }
@@ -700,6 +696,39 @@
           }
         ]
       ]
+    },
+    "Prepare Request": {
+      "main": [
+        [
+          {
+            "node": "Backend Health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "UI Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prepare Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Follow-up Router": {
+      "main": [
+        [
+          {
+            "node": "Query Understanding Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
@@ -708,7 +737,8 @@
   },
   "staticData": null,
   "tags": [],
-  "triggerCount": 0,
-  "updatedAt": "2026-05-27T14:15:00.000Z",
-  "versionId": "evonic-agent-oriented-orchestration-v5-agent-notes"
+  "triggerCount": 1,
+  "updatedAt": "2026-05-27T16:05:00.000Z",
+  "versionId": "evonic-agent-oriented-orchestration-v7-ui-webhook-id",
+  "active": true
 }

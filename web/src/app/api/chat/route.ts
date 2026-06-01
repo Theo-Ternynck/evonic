@@ -4,6 +4,27 @@ const API_BASE =
   process.env.API_PROXY_TARGET ||
   process.env.NEXT_PUBLIC_API_URL ||
   'http://127.0.0.1:8000'
+const N8N_WEBHOOK_URL =
+  process.env.N8N_WEBHOOK_URL ||
+  'http://127.0.0.1:5678/webhook/evonic-agent-orchestration'
+const USE_N8N_ORCHESTRATION = process.env.USE_N8N_ORCHESTRATION !== 'false'
+const CHAT_RESULT_LIMIT = parsePositiveInteger(process.env.CHAT_RESULT_LIMIT, 50)
+const CHAT_GRAPH_NODE_LIMIT = parsePositiveInteger(
+  process.env.CHAT_GRAPH_NODE_LIMIT,
+  CHAT_RESULT_LIMIT,
+)
+
+type ChatRequestBody = {
+  message?: string
+  session_id?: string
+  mode?: string
+  scenario?: unknown
+}
+
+function parsePositiveInteger(value: string | undefined, fallback: number) {
+  const parsed = Number.parseInt(value ?? '', 10)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
+}
 
 function mockResponse(message: string) {
   return {
@@ -37,26 +58,31 @@ function backendErrorResponse(detail: string) {
   }
 }
 
-function trimGraphData(data: unknown) {
-  if (
-    !data ||
-    typeof data !== 'object' ||
-    !('graph_data' in data) ||
-    !(data as { graph_data?: unknown }).graph_data
-  ) {
-    return data
-  }
+function limitResponseData(data: unknown) {
+  if (!data || typeof data !== 'object') return data
 
   const response = data as {
+    candidates?: unknown[]
+    intel?: unknown[]
     graph_data?: {
       nodes?: Array<{ id?: string; score?: number }>
       edges?: Array<{ source?: string; target?: string }>
-    }
+    } | null
   }
-  const graphData = response.graph_data
-  if (!graphData || !Array.isArray(graphData.nodes)) return data
 
-  const nodes = graphData.nodes.filter(node => (node.score ?? 0) > 20)
+  if (Array.isArray(response.candidates)) {
+    response.candidates = response.candidates.slice(0, CHAT_RESULT_LIMIT)
+  }
+  if (Array.isArray(response.intel)) {
+    response.intel = response.intel.slice(0, CHAT_RESULT_LIMIT)
+  }
+
+  const graphData = response.graph_data
+  if (!graphData || !Array.isArray(graphData.nodes)) return response
+
+  const nodes = graphData.nodes
+    .filter(node => (node.score ?? 0) > 20)
+    .slice(0, CHAT_GRAPH_NODE_LIMIT)
   const nodeIds = new Set(nodes.map(node => node.id).filter(Boolean))
   const edges = Array.isArray(graphData.edges)
     ? graphData.edges.filter(edge => nodeIds.has(edge.source) && nodeIds.has(edge.target))
@@ -66,17 +92,70 @@ function trimGraphData(data: unknown) {
   return response
 }
 
-export async function POST(request: Request) {
-  const body = await request.json() as { message?: string; session_id?: string }
+function normalizeN8nResponse(data: unknown, fallbackSessionId?: string) {
+  const payload = Array.isArray(data) ? data[0] : data
+  if (!payload || typeof payload !== 'object') {
+    throw new Error('n8n returned an empty response')
+  }
+
+  const response = payload as Record<string, unknown>
+  if (typeof response.response !== 'string') {
+    throw new Error('n8n response did not include a response string')
+  }
+
+  return limitResponseData({
+    response: response.response,
+    session_id:
+      typeof response.session_id === 'string'
+        ? response.session_id
+        : fallbackSessionId || 'default',
+    graph_data: response.graph_data ?? null,
+    candidates: Array.isArray(response.candidates) ? response.candidates : [],
+    intel: Array.isArray(response.intel) ? response.intel : [],
+    scenarios: response.scenarios ?? null,
+    phase: typeof response.phase === 'string' ? response.phase : 'search',
+    execution_report: response.execution_report ?? null,
+    n8n: response.n8n ?? null,
+  })
+}
+
+async function postJsonWithTimeout(url: string, body: unknown, timeoutMs: number) {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), timeoutMs)
   try {
-    const res = await fetch(`${API_BASE}/v1/chat`, {
+    return await fetch(url, {
       method: 'POST',
       headers: {
-        "Content-Type": "application/json",
-        "bypass-tunnel-reminder": "true",
+        'Content-Type': 'application/json',
+        'bypass-tunnel-reminder': 'true',
       },
       body: JSON.stringify(body),
+      signal: controller.signal,
     })
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
+export async function POST(request: Request) {
+  const body = await request.json() as ChatRequestBody
+  if (USE_N8N_ORCHESTRATION) {
+    try {
+      const res = await postJsonWithTimeout(N8N_WEBHOOK_URL, body, 360_000)
+      const raw = await res.text()
+      const data = raw ? JSON.parse(raw) as unknown : null
+
+      if (res.ok) {
+        return NextResponse.json(normalizeN8nResponse(data, body.session_id))
+      }
+    } catch {
+      // Keep the UI usable if local n8n is not running or the webhook is inactive.
+    }
+  }
+
+  try {
+    const fallbackBody = { message: body.message, session_id: body.session_id }
+    const res = await postJsonWithTimeout(`${API_BASE}/v1/chat`, fallbackBody, 360_000)
 
     const raw = await res.text()
     let data: unknown = null
@@ -97,7 +176,7 @@ export async function POST(request: Request) {
       return NextResponse.json(backendErrorResponse(detail))
     }
 
-    return NextResponse.json(trimGraphData(data))
+    return NextResponse.json(limitResponseData(data))
   } catch {
     return NextResponse.json(mockResponse(body.message ?? ''))
   }

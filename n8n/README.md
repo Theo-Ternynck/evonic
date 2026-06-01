@@ -13,6 +13,9 @@ n8n/
   workflows/
     evonic-manual-orchestration.json
     evonic-agent-oriented-orchestration.json
+    evonic-backend-logic-presentation.json
+  presentation/
+    evonic-backend-logic-simple.svg
 ```
 
 The n8n local database, credentials, and execution history are not committed. Each teammate runs their own n8n instance and imports the shared workflow JSON.
@@ -62,6 +65,48 @@ The imported workflow hardcodes `http://host.docker.internal:8000` in the **Prep
 ```text
 http://127.0.0.1:8000
 ```
+
+## Web App Integration
+
+`Evonic - Agent Oriented Orchestration` is also exposed as a production webhook:
+
+```text
+http://127.0.0.1:5678/webhook/evonic-agent-orchestration
+```
+
+The Next.js `/api/chat` route calls this webhook first. If n8n is not running or the webhook is inactive, it falls back to the direct backend `/v1/chat` route so the UI still works.
+
+For local web settings, use:
+
+```text
+N8N_WEBHOOK_URL=http://127.0.0.1:5678/webhook/evonic-agent-orchestration
+USE_N8N_ORCHESTRATION=true
+```
+
+The import script publishes `evonicAgentOrientedV2`, so the production webhook is available after import.
+
+## Presentation-Only Backend Logic View
+
+Use these when you need to explain the product simply in a slide, message, or live demo without showing the full operational workflow.
+
+```text
+n8n/workflows/evonic-backend-logic-presentation.json
+n8n/presentation/evonic-backend-logic-simple.svg
+```
+
+The presentation workflow is intentionally short:
+
+```text
+User Request
+-> Orchestrator
+-> Sources + Scraping
+-> Extract + Resolve
+-> Match + Score
+-> QA + Product Output
+-> Chatbot Agent
+```
+
+It is not meant to replace the real n8n orchestration. It is a clean visual map of the backend logic chain, including the conversational layer that answers follow-up questions from the stored product output.
 
 ## Manual Import Alternative
 

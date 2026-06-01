@@ -1,13 +1,19 @@
 import asyncio
+import csv
+import io
 import json
+import logging
 import re
 import time
 from collections import defaultdict
 from pathlib import Path
 from typing import Dict, List, Optional
 
+logger = logging.getLogger(__name__)
+
 import yaml
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from ai_orchestrator.agents.base import AgentContext
@@ -148,29 +154,70 @@ async def _local_partner_result(message: str, session_id: str) -> dict:
 
 
 async def _run_live_enrichment(message: str, session_id: str) -> None:
+    """Crawl industry news and merge any found companies into the session.
+
+    Deliberately skips LLM classification and the live-search agent so this
+    completes in ~20-30 s instead of 90 s.  The FAMIQS candidates are already
+    in the session; we just append web-crawled companies.
+    """
     try:
-        scenario = ScenarioRequest(
-            scenario_id=f"chat_{int(time.time())}",
-            title=f"Chat search: {message[:48]}",
-            product_need=message,
-            specifications=[],
-            constraints=[],
+        from ai_orchestrator.forum_crawler import crawl_forums
+        from ai_orchestrator.domain import Company, Evidence
+
+        forum_company_dicts = await asyncio.wait_for(
+            crawl_forums(message, "", max_sources=3, max_pages_per_source=5),
+            timeout=60.0,
         )
-        orchestrator = SupervisorOrchestrator()
-        orchestrator_result = await asyncio.wait_for(
-            orchestrator.run(scenario, AgentContext()),
-            timeout=2.0,
-        )
-        agent_results = orchestrator_result.result.get("agent_results", [])
-        matching_result = _step_result(agent_results, "partner_matching")
-        graph_data = _ensure_graph_node_fields(matching_result.get("graph_data"))
-        if graph_data:
-            _graph_store[session_id] = graph_data
-        if matching_result.get("candidates"):
-            _sessions[session_id]["candidates"] = matching_result.get("candidates", [])
-            _sessions[session_id]["intel"] = matching_result.get("intel", [])
-    except Exception:
-        return
+        if not forum_company_dicts:
+            return
+
+        # Build Company objects for the crawled companies
+        existing = {c.get("company", "").lower() for c in _sessions[session_id].get("candidates", [])}
+        new_candidates: list[dict] = []
+        for fd in forum_company_dicts:
+            name = fd.get("company_name", "").strip()
+            if not name or name.lower() in existing:
+                continue
+            existing.add(name.lower())
+            relevance = fd.get("relevance", "low")
+            relevance_bonus = {"high": 20, "medium": 10, "low": 0}.get(relevance, 0)
+            new_candidates.append({
+                "company": name,
+                "country": fd.get("country") or "",
+                "score": 45 + relevance_bonus,
+                "entity_type": fd.get("role_in_context", "unknown"),
+                "tags": ["WEB_CRAWL", f"Found in industry news (relevance: {relevance})"],
+                "is_open": True,
+                "partner_count": 0,
+                "source": "forum",
+                "source_url": fd.get("source_url"),
+                "source_name": fd.get("source_name", "industry news"),
+                "products": [],
+                "relationships": fd.get("relationships", []),
+                "production_location": None,
+                "lat": None,
+                "lng": None,
+                "website_url": None,
+                "product_url": None,
+                "product_local_name": None,
+                "exclusivity_candidate": False,
+                "production_capacity_tons_year": None,
+            })
+
+        if new_candidates:
+            updated = _sessions[session_id].get("candidates", []) + new_candidates
+            _sessions[session_id]["candidates"] = updated
+            _sessions[session_id]["enriched"] = True
+            _sessions["default"]["candidates"] = updated
+            _sessions["default"]["enriched"] = True
+            logger.warning(
+                "Live enrichment: added %d web companies to session %s",
+                len(new_candidates), session_id,
+            )
+    except asyncio.TimeoutError:
+        logger.warning("Live enrichment timed out for session %s", session_id)
+    except Exception as exc:
+        logger.warning("Live enrichment error for session %s: %s", session_id, exc)
 
 
 @router.post("/chat")
@@ -199,7 +246,7 @@ async def chat(request: ChatRequest) -> dict:
                 history=history,
                 system_prompt=system_prompt,
             ),
-            timeout=2.0,
+            timeout=15.0,
         )
     except asyncio.TimeoutError:
         response_text = (
@@ -254,6 +301,16 @@ async def chat(request: ChatRequest) -> dict:
             _local_partner_result(message, session_id),
             timeout=6.0,
         )
+        # Persist FAMIQS candidates immediately so /export/candidates works
+        # even before live enrichment completes.
+        if matching_result.get("candidates"):
+            _sessions[session_id]["candidates"] = matching_result.get("candidates", [])
+            _sessions[session_id]["intel"] = matching_result.get("intel", [])
+            # Also mirror to 'default' so ?session_id=default always has the latest results.
+            _sessions["default"]["candidates"] = matching_result.get("candidates", [])
+            _sessions["default"]["intel"] = matching_result.get("intel", [])
+            _sessions["default"]["last_query"] = message
+            _sessions["default"]["last_session_id"] = session_id
         asyncio.create_task(_run_live_enrichment(message, session_id))
         execution_report = {
             "real_search_executed": True,
@@ -380,3 +437,162 @@ async def delete_session(session_id: str) -> dict:
     _sessions.pop(session_id, None)
     _graph_store.pop(session_id, None)
     return {"deleted": session_id}
+
+
+# ── Export endpoints ──────────────────────────────────────────────────────────
+
+def _utf8_csv_response(rows: List[dict], fieldnames: List[str], filename: str) -> StreamingResponse:
+    """Build a UTF-8 BOM CSV StreamingResponse from a list of dicts."""
+    buf = io.StringIO()
+    writer = csv.DictWriter(
+        buf,
+        fieldnames=fieldnames,
+        extrasaction="ignore",
+        lineterminator="\r\n",
+    )
+    writer.writeheader()
+    writer.writerows(rows)
+    # UTF-8 BOM so Excel opens without a re-encode dialog
+    payload = b"\xef\xbb\xbf" + buf.getvalue().encode("utf-8")
+    return StreamingResponse(
+        io.BytesIO(payload),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/export/candidates")
+async def export_candidates(
+    session_id: str = "default",
+    format: str = Query(default="csv", pattern="^(csv|json)$"),
+) -> StreamingResponse:
+    """
+    Export the last partner-matching results for a session.
+
+    ?format=csv  (default) — UTF-8 BOM CSV, opens in Excel without issues
+    ?format=json           — raw JSON with candidates + intel arrays
+    """
+    session = _sessions.get(session_id, {})
+    candidates: List[dict] = session.get("candidates", [])
+    intel: List[dict] = session.get("intel", [])
+
+    if format == "json":
+        payload = json.dumps(
+            {"candidates": candidates, "intel": intel},
+            ensure_ascii=False,
+            indent=2,
+        ).encode("utf-8")
+        return StreamingResponse(
+            io.BytesIO(payload),
+            media_type="application/json; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="evonic_candidates_{session_id}.json"'},
+        )
+
+    fieldnames = ["type", "company", "country", "score", "entity_type", "tags", "is_open",
+                  "partner_count", "source", "source_url", "products", "production_location"]
+    rows = (
+        [{"type": "candidate", **{f: _fmt(row.get(f)) for f in fieldnames[1:]}} for row in candidates]
+        + [{"type": "intel", **{f: _fmt(row.get(f)) for f in fieldnames[1:]}} for row in intel]
+    )
+    return _utf8_csv_response(rows, fieldnames, f"evonic_candidates_{session_id}.csv")
+
+
+def _fmt(value: object) -> str:
+    """Flatten lists to semicolon-separated strings for CSV."""
+    if isinstance(value, list):
+        return "; ".join(str(v) for v in value)
+    if value is None:
+        return ""
+    return str(value)
+
+
+@router.get("/export/phase1")
+async def export_phase1(
+    format: str = Query(default="xlsx", pattern="^(xlsx|csv|json)$"),
+) -> StreamingResponse:
+    """
+    Export the full Phase 1 FAMIQS dataset.
+
+    ?format=xlsx  (default) — multi-sheet Excel workbook (Companies / Ingredients / Relationships)
+    ?format=csv             — companies only as CSV
+    ?format=json            — full structured JSON
+    """
+    from ai_orchestrator.services.market_index import load_phase1_dataset  # cached
+
+    dataset = load_phase1_dataset()
+
+    # Build lookup maps for the relationships sheet
+    company_by_id = {c.company_id: c.name for c in dataset.companies}
+    ingredient_by_id = {i.ingredient_id: i.name for i in dataset.ingredients}
+
+    companies_rows = [
+        {
+            "Name": c.name,
+            "Country": c.country or "",
+            "City": c.city or "",
+            "Site Type": c.site_type or "",
+            "Certificate Count": len(c.certificate_keys),
+            "Certificate URLs": " | ".join(c.certificate_urls[:5]),
+        }
+        for c in dataset.companies
+    ]
+    ingredients_rows = [
+        {
+            "Name": i.name,
+            "Category": str(i.category),
+            "Production Method": i.production_method or "",
+        }
+        for i in dataset.ingredients
+    ]
+    relationships_rows = [
+        {
+            "Company": company_by_id.get(r.company_id, r.company_id),
+            "Ingredient": ingredient_by_id.get(r.ingredient_id, r.ingredient_id),
+            "Primary Key": r.primary_key,
+            "Secondary Key": r.secondary_key,
+            "Certificate URL": r.certificate_url or "",
+            "Source": r.evidence_source,
+        }
+        for r in dataset.relationships
+    ]
+
+    if format == "json":
+        payload = json.dumps(
+            {
+                "meta": {
+                    "companies": len(companies_rows),
+                    "ingredients": len(ingredients_rows),
+                    "relationships": len(relationships_rows),
+                },
+                "companies": companies_rows,
+                "ingredients": ingredients_rows,
+                "relationships": relationships_rows,
+            },
+            ensure_ascii=False,
+            indent=2,
+        ).encode("utf-8")
+        return StreamingResponse(
+            io.BytesIO(payload),
+            media_type="application/json; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="evonic_phase1.json"'},
+        )
+
+    if format == "csv":
+        fieldnames = ["Name", "Country", "City", "Site Type", "Certificate Count", "Certificate URLs"]
+        return _utf8_csv_response(companies_rows, fieldnames, "evonic_phase1_companies.csv")
+
+    # XLSX — requires pandas + openpyxl (both in pyproject.toml)
+    import pandas as pd
+
+    buf = io.BytesIO()
+    with pd.ExcelWriter(buf, engine="openpyxl") as writer:
+        pd.DataFrame(companies_rows).to_excel(writer, sheet_name="Companies", index=False)
+        pd.DataFrame(ingredients_rows).to_excel(writer, sheet_name="Ingredients", index=False)
+        pd.DataFrame(relationships_rows).to_excel(writer, sheet_name="Relationships", index=False)
+    buf.seek(0)
+
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="evonic_phase1_export.xlsx"'},
+    )
